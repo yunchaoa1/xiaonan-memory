@@ -38,7 +38,18 @@ wigolo fetch "https://www.douyin.com/video/<id>" --force-refresh --json
 | `douyin.com/user/self?...&modal_id=<id>&showTab=like` | ❌ 登录壳（"登录后即可观看喜欢、收藏的视频"）|
 | `iesdouyin.com/share/video/<id>/` | ❌ 同上，登录壳 |
 
-判据：输出里 `content_completeness.level: "shell"` + `reason: "app_shell"` ＝ **登录壳，不是内容**，别当正文用；但 `evidence` 里可能仍带标题/简介，先翻那里再决定是否升级方案。
+判据：输出里 `content_completeness.level: "shell"` + `reason: "app_shell"` ＝ **不是内容**，别当正文用；但 `evidence` 里可能仍带标题/简介，先翻那里再决定是否升级方案。
+
+**shell 有两种，别混为一谈：**
+
+1. **登录壳** —— `evidence` 里仍带着标题/简介，多由 `douyin.com/user/self?...&modal_id=` 这类 URL 形态造成，换成 `douyin.com/video/<id>` 即可。
+2. **无感验证拦截** —— `evidence.title` 为空、只剩导航链接，**连 `douyin.com/video/<id>` 这个本该正确的形态也返回空壳**。判据在 network 里：出现 `rcm-nocaptcha` / `verifycenter` / `webmssdk` / `security-secsdk` 任一，同时主站 `www.douyin.com` 请求只有个位数、`aweme/detail` 响应为 0、media 直链为 0、`inner_text("body")` 只剩几十字导航（停在「视频数据加载中」）→ 撞的是验证，既不是登录墙，也不代表「这条视频没简介」。
+
+**撞上第二种时，别在抓取工具上反复换**：wigolo 的各个 mode、CLI 版带 `--force-refresh`、`iesdouyin` 分享页、无头 CDP，全都会被同一道验证挡住，换多少种都是同一个空壳，只是白耗时间。**先看 network 里有没有那几个验证 SDK，再看要不要换方案。**
+
+**升级路径（消验证）**：起**有界面的真实 Chrome**（去掉 `--headless=new`，保留 `--remote-allow-origins=*` 与干净 profile 目录），验证大概率放行；仍不放过就要用户本人扫一次码（登录动作不代劳）。**这一步本轮没走完，未标实测**；跑通后回来把结论写进「已知局限」。
+
+**另一条同等有效的退路**：拿不到视频正文时，直接问用户「这条视频讲的技能/项目叫什么」，拿名字去 GitHub 搜同名仓库、比对官方文档——鉴定「是不是公开货重新包装」并不需要视频原文，只需要名字。别让抓取卡住整个任务。
 
 **什么时候才需要下面的 CDP 全链**：要**音/视频流、抽帧、口播转写**的时候。
 

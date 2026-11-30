@@ -1,6 +1,6 @@
 ---
 name: comfyui-env-ops
-description: 凡哥换ComfyUI版本/内核升级后插件失效、模型跑不动、云电脑镜像或环境不见了、H3部署缺件、工作流报缺件时加载。
+description: ComfyUI换版本后插件失效、模型跑不动、点了执行没动静、页面打不开、H3缺件时加载。
 version: 2.0.0
 ---
 
@@ -61,6 +61,7 @@ version: 2.0.0
 | 造了硬链接目录 | `stat -c%h` = **2**（不是 1）；`stat -c%s` 与源文件字节完全一致 |
 | 补齐缺件 | 再跑一次缺件体检，**目标 0 缺**，才请凡哥开跑 |
 | 重启了实例 | `curl -s http://127.0.0.1:<端口>/system_stats` 返 **200** 才算就绪（约 15 秒） |
+| 怀疑卡住（不是重启后） | `GET /queue` 看能不能真取活：`queue_pending` 有货却 `queue_running` 恒空 = 执行线程已死，端口听着也是假活 |
 | 改了启动脚本 | 先 `cp` 出 `.bak.<日期>`，改完把 diff 亮给凡哥 |
 | 一切重启前 | `curl -s http://127.0.0.1:<端口>/queue`，`queue_running` / `queue_pending` **都为 0**（他可能在跑图） |
 
@@ -86,3 +87,5 @@ version: 2.0.0
 - **一顆生成里混两个场景 = 一颗废**。3–4 段必须同空间同一张参考图起；跨场景拆两颗。
 - **「一颗 10 秒」这类拍脑袋的时长分配，必导致装不下台词**。先用实测语速算出每句秒数、排出总时长、再定颗数。详见 `references/h3-batch-submit-and-segmentation.md`。
 - **云端别把轮次浪费在"想办法自己连"上** —— 详见 `references/03`。
+- **「点了执行没动静」= `prompt_worker` 线程已死，服务是假活的。** 判据三连：`GET /queue` 里 `queue_running` 空而 `queue_pending` 有货（有人排、没人取）；`GET /system_stats` 返 **500**；`user/comfyui_<端口>.log` 里搜 `Exception in thread` 与 `prompt_worker`。真凶通常是 `torch.AcceleratorError: CUDA error: out of memory` 先在某个节点炸一次，清理显存时二次崩（`RuntimeError: aimdo memory compile error`），随后执行线程整个退出——端口还在听、页面还能开，但队列永远不会动。**CUDA OOM 之后上下文已损坏，重试和等都没用，只能杀进程重启**；重启前先清队列，重启后先降一档（帧数或分辨率）再跑，否则大概率原地再爆。用户报「点了没动静」时先去日志找这一行，别在界面上找原因。
+- **启动完那行 `To see the GUI go to: http://0.0.0.0:<端口>` 不能直接粘浏览器。** `0.0.0.0` 是监听地址、不是访问地址，新版 Chrome 直接拦掉，用户侧表现就是「打不开」，而服务其实完全健康。改成 `127.0.0.1:<端口>`。判断顺序：先用 `curl` 分别打两个地址看真实状态码，再看浏览器——服务返 200 就是地址问题，不是服务问题。

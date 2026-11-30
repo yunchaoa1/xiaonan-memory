@@ -413,6 +413,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<技能目录>/scripts/chec
 ## 分工
 
 - 本技能：**磁盘/路径/清理/装升降卸软件/系统设置**（这台机器怎么治理）
+- `windows-app-runtime-troubleshooting`：**窗口不见了 / 关不掉 / 托盘图标找不到 / 启动报错 / 进程残留**
+  （软件本身能用、只是运行态不对时走那边；先查窗口是否隐藏，别直接杀进程）
 - `local-tool-provisioning`：**装哪个工具、装哪个 venv、依赖会不会打架**（装东西的决策树）
 - `comfyui-env-ops`：ComfyUI 版本/模型/CUDA 那摊
 - 支撑文件：`scripts/scan_disk.ps1`（只读磁盘侦察）、`scripts/check_persistence.ps1`（启动项/持久化只读审计）、

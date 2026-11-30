@@ -68,7 +68,36 @@ with Camoufox(headless=True, humanize=True) as browser:
 
 ---
 
-## 小红书实测（2026-10-15，小南）
+## 抖音单条视频实测（2026-11-30，可复现）
+
+**结论：Camoufox 能进门，但视频内容要自己捞。**
+
+### 能拿到什么
+| 目标 | 结果 |
+|---|---|
+| 页面正文 | 只有导航和备案信息（未登录仍被挡） |
+| `<video>` 的 currentSrc | ✅ **真实 mp4 直链**（`v5-hl-*.zjcdn.com/...?__vid=<id>`） |
+| 页面发出的接口 | ✅ 能看到 `/aweme/v1/web/aweme/detail/`（含 desc/author/statistics） |
+
+### 固定跑法
+1. Camoufox 无头 + humanize 打开 `https://www.douyin.com/video/<id>`，`domcontentloaded`
+2. 等 3 秒 → `mouse.move` + `mouse.wheel` 各一次 → 再等 2.5 秒
+3. **点一下 `video`**（关键：不点不拉流，currentSrc 为空）→ 等 8–10 秒
+4. 取 `document.querySelectorAll('video')` 里 `currentSrc` 含 `__vid` 的那条
+5. 下载必须带 `Referer: https://www.douyin.com/` + 浏览器 UA，否则 403
+
+**脚本（本机已存）**：
+- `D:\Hermes\scripts\dy_video_fetch.py <url>` — 探页面 + 捞直链，存 `dy_page.json`
+- `D:\Hermes\scripts\dy_grab.py <url>` — 拦 `/aweme/v1/web/aweme/detail/` 拿文案作者 + 下 mp4
+
+### 坑（都是真踩的）
+1. **概率性失败**：同一条链接，第一次成功拿到直链；第二次连跑 `aweme/detail` 0 条、无直链。**必须做 2–3 次重试**，间隔 20 秒以上，别一次不成就判死。
+2. **别用 yt-dlp 抓抖音**：直接报 `Fresh cookies are needed`，没登录态必败。
+3. **直链有时效**：URL 里带 `l=20261130...` 时间戳，拿到就立刻下，隔久了会失效。
+4. **别把 `lf-douyin-pc-web...uuu_265.mp4` 当直链**——那是播放器占位资源，不是视频。判据：要含 `__vid`。
+5. 下载下来的 mp4 可直接走 `video_to_text.py` 本地转写（39 秒 → 23 秒出稿）。
+
+
 
 ### 必须登录
 

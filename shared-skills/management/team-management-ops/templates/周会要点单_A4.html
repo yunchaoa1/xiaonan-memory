@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>技术部例会·要点单</title>
+<!-- 出 PDF：msedge --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="D:/x.pdf" "file:///D:/x.html"
+     一页校验：python -c "import re;print(len(re.findall(rb'/Type\s*/Page[^s]',open('x.pdf','rb').read())))"
+     ⚠️ 下面这套字号是“密集版”（一段多、带表格）实测能压到一页；段数少时可回 10.5pt/1.6。
+     再超页就先删内容，别把正文字号压到 9pt 以下（印花了他看着累）。 -->
+<style>
+@page{size:A4;margin:9mm 12mm}
+*{box-sizing:border-box}
+body{font-family:"Microsoft YaHei",sans-serif;font-size:9.7pt;line-height:1.42;color:#111;margin:0}
+h1{font-size:17pt;margin:0 0 2px}
+.sub{font-size:9pt;color:#666;margin-bottom:8px;border-bottom:1.6px solid #2c3e50;padding-bottom:5px}
+h2{font-size:11.4pt;margin:7px 0 3px;padding-left:8px;border-left:5px solid #2c3e50}
+.time{float:right;font-size:8.5pt;color:#999;font-weight:400;padding-top:3px}
+ul{margin:2px 0 5px;padding-left:20px}
+li{margin:2px 0}
+li>ul{margin:2px 0;padding-left:16px}
+li>ul>li{margin:1px 0;font-size:9.3pt;color:#333}
+b{color:#b03030}
+.k{color:#1a2733;font-weight:700}
+.note{background:#fdf6e6;border-left:3px solid #d9a441;padding:4px 8px;margin:6px 0;font-size:9.2pt;color:#7a5200}
+.todo{background:#fff1f0;border:1px dashed #b03030;padding:5px 9px;margin:6px 0;font-size:9.6pt;color:#b03030}
+.foot{margin-top:10px;border-top:1px dashed #bbb;padding-top:6px;font-size:9pt;color:#777}
+table{border-collapse:collapse;width:100%;font-size:9.6pt;margin:5px 0}
+td,th{border:1px solid #ccc;padding:2px 5px;text-align:left}
+th{background:#f0f2f5}
+</style></head><body>
+
+<h1>技术部例会 · 要点</h1>
+<div class="sub">____ 年 __ 月 __ 日（周_）　｜　全程 __ 分钟　｜　自己讲，别念</div>
+
+<h2>① 开场<span class="time">1 分钟</span></h2>
+<ul>
+<li>今天讲哪几段：<b>____</b> → <b>____</b> → <b>____</b></li>
+</ul>
+
+<h2>② 上一轮承诺核对<span class="time">__ 分钟</span></h2>
+<ul>
+<li>按人过，只问结果不问过程：<span class="k">小_</span>：____（到期 ____，<b>逾期 __ 天</b>）
+  <ul><li>要问出的结果：交了没有／能不能当场看／新的日子是哪天</li></ul></li>
+<li><span class="k">小_</span>：____</li>
+</ul>
+
+<h2>③ 每人一轮<span class="time">__ 分钟 × __ 人</span></h2>
+<ul>
+<li>顺序：____ → ____ → ____ → ____</li>
+<li>上周做了什么、交了什么</li>
+<li>这周打算做什么、<b>哪天交</b></li>
+<li>之前定的日子有没有变卦（变了：原因 + 新日期）</li>
+<li>对公司有什么想说的</li>
+<li>追一问：自己工作上、生活上有什么卡着的</li>
+</ul>
+
+<div class="note">会前处理三条雷：资历老的先单独通气；「动作慢」这类评价绝不上会；一个人扛两条大线时当场砍一条。任命/交接那段只听不点评；生活卡点当场只记不深挖，会后单独谈。</div>
+
+<h2>④ 分工与归属<span class="time">__ 分钟</span></h2>
+<ul>
+<li>谁做什么 → 谁验 → <b>哪天交</b>（当场认下，发群里）</li>
+<li>归档交到哪：
+  <div class="todo">待定项写这里，红框一标他就知道还缺一格（定了就改成具体位置）｜ 谁负责收</div></li>
+</ul>
+
+<h2>⑤ 收尾<span class="time">2 分钟</span></h2>
+<ul>
+<li>工作上的事<b>都在飞书群说</b>：派活 / 哪天交 / 做完没有；闲聊走微信</li>
+<li><b>做完说一声</b>，不说没人知道</li>
+<li>日报窗口：当天 18:00 — 次日 9:00，<b>9 点后视为未交</b></li>
+</ul>
+
+<div class="foot">会后把录音发小南 → 转纪要 ＋ 待办，交期登记进台账。</div>
+</body></html>

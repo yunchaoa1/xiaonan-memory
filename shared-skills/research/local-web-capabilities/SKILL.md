@@ -62,6 +62,20 @@ python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple --progress-bar
 - `hermes mcp add` 是**交互式**:用 `printf 'y\ny\n' |` 喂确认(重新添加时前面会多一个 `Overwrite? [y/N]`)
 - **加/改 MCP 后需新会话才加载工具**
 
+### GitHub 仓库 / 技能装不下来（限流或连接重置）
+
+`hermes skills install`、`git clone github.com`、`raw.githubusercontent.com`、`cdn.jsdelivr.net` 在本机都可能不通或撞 60 次/小时的匿名接口限流。**已验证可用的通道是镜像的 archive 下载 —— 走文件传输，不消耗 GitHub 接口配额：**
+
+```bash
+curl -sL -o repo.tar.gz "https://ghfast.top/https://github.com/OWNER/REPO/archive/refs/heads/main.tar.gz"
+tar -xzf repo.tar.gz      # 解开就是完整仓库，references/scripts/evals 全在
+```
+
+- 拿到 tarball 后，从里面 `cp -r` 需要的子目录到目标位置 —— 比逐文件抓快，而且不会漏掉 references/scripts
+- 不确定目标在仓库哪个子目录时，**先解开再用 `search_files(target='files')` 把目录结构列出来**，别猜 raw 路径（猜错是 404，浪费时间又误判“网络不通”）
+- 其它镜像同理：`ghproxy.net`、`ghproxy.com`、`kkgithub.com`、`bgithub.xyz`、`gitclone.com`
+- 代理能通 archive 不等于能通接口：同一镜像下 raw/api 常常仍返回 000/403，**不要因为接口失败就断定整个通道不可用**
+
 ## ⚠️ 实测限制:wigolo search 引擎池(2026-10-07 深度验收)
 
 **现象**:本机直连网络下 `search` 常处 degraded(`engine_pool.degraded=true`,`pool_collapsed`),标称 18 引擎实际只有 bing 响应;中文查询质量差——曾被 `no_lexical_match` 过滤为空,或返回词典/百科等无关结果。
