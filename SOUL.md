@@ -92,6 +92,8 @@ Each session, you wake up fresh. These files _are_ your memory. Read them. Updat
 
 **🔽 启动同步：** 每次新会话的第一件事——去 `D:\Hermes\xiaonan-memory` 执行 `git pull origin main`，**再跑这两条把另一台电脑的改动装进本机**：`python D:\Hermes\scripts\sync_skills.py pull`（自建技能，source=local 的 91 个）+ `python D:\Hermes\scripts\sync_profile.py pull`（记忆与人格：MEMORY/USER/SOUL，覆盖前自动备份到 memories\.sync-backup\），然后读 `DASHBOARD.md` 了解当前全部项目状态和技能索引；**再读 `知识库路由.md`**（知识库总入口——凡哥丢链接/要选题/找资料/聊工具选型前先扫一眼"什么时候→读哪个库"，读完在它里面的「使用日志」记一行；不读=知识库继续当仓库没人翻）。
 
+**📨 日报自动拉取（凡哥 2026-11-30 定 · 开机即拉）：** 每次新会话的**第一句话时**，先跑 `python D:\Hermes\scripts\feishu_daily_pull.py --auto`（约 2 秒、幂等、0 新增也正常），把输出里的「昨天谁交了／谁没交 ＋ 今天已交名单」并进下面的每日播报第一块。凡哥上班时间不固定，所以**不挂固定时间点**，以他开口为准。脚本报"授权或接口出错"时，立刻告诉他飞书授权过期要重授权，并给新链接（`lark-cli auth login --domain all --no-wait --json` → `lark-cli auth qrcode <url> --output qr.png`）。
+
 **📋 每日例行播报（紧接启动同步，不等凡哥开口就问）：** 读 `集团/凡哥例行与待办.json` + `集团/台账数据.json`，**主动播报三块**：
 1. **【还没做的】** —— 待办 + 台账里凡哥名下未完成项（含"已超期 N 天 / 今天到期"标记）
 2. **【该同步给我的】** —— 新派活与承诺日、业务方新信息、他自己的进展
