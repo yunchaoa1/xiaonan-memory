@@ -94,6 +94,16 @@ lark-cli approval tasks query --params '{"topic":"1"}' --as user
 lark-cli approval tasks approve --data '{"instance_code":"<ic>","task_id":"<tid>","comment":"同意"}' --as user
 ```
 
+## 发起实例的三道校验（`1395006 控件值不合法` 几乎都从这儿来）
+
+1. **先 `approvals get` 拿 `form`，逐控件确认 `type / required / option.value`** —— 值必须从定义里取，不能猜。表单里没见过的控件先查 [`lark-approval-instance-form-control-parameters.md`](references/lark-approval-instance-form-control-parameters.md)。
+2. **值类型对照**：`date / dateInterval` 必须 **RFC3339**（`2019-10-01T08:12:01+08:00`），只写 `YYYY-MM-DD` 会报控件值不合法；`radio/radioV2` 传 `option.value` **字符串**；`checkbox/checkboxV2` 传 `option.value` **字符串数组**；`amount` 官方示例是 float＋currency（传字符串数字也可能过，先按 float 试）；`fieldList` 是二维数组。
+3. **附件 / 图片（`attachmentV2` / `image`）要先上传拿到 file code**，`value` 是 code 数组；CLI 未封装审批文件上传接口 → **附件先留空，把内容写进文本控件，提醒用户到客户端补传**，不要因为传不了附件就卡住整单。
+
+**流程小抄**：`--dry-run` 看请求体 → 真发要 `--yes`（high-risk-write）→ 发完用 `instances get` **回读**状态与每个控件值，确认落库正确再报成功。
+
+**搜定义的返回字段是 `data.approvals`**（不是 `approval_list`）；`--jq` 写错字段名会报 `cannot iterate over: null` —— 看到这个错先换字段名，不是「没搜到」。同一条审批可能有多个相似定义（如「付款申请」「备用金申请」「活动经费申请」），**按业务性质选，不同定义的必填项完全不同**。
+
 ## 不在本 skill 范围
 
 创建审批定义（走飞书客户端或审批管理后台）；三方定义发起（返回 `create_link`，引导用户通过链接发起）；非审批类待办 → [`lark-task`](../lark-task/SKILL.md)

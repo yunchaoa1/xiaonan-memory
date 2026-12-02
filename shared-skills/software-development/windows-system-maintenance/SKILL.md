@@ -365,6 +365,31 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<技能目录>/scripts/chec
   `run-backup.txt` 再删 —— **他随时能反悔**。
 - 删软件后**回头扫计划任务**，否则留一堆指向空路径的僵尸任务（本机 `\BeyondNetTunnel` 就是这样）。
 
+### 加 / 关单个启动项（凡哥点名"开机自启"、"把这个关掉"时走这套）
+
+**加法：写 HKCU Run，不需要管理员**，值必须带引号包住完整路径（路径含空格时不带引号会启动失败）：
+
+```bash
+python "<技能目录>/scripts/manage_startup.py" on "<显示名>" "D:\Program Files\X\x.exe" [--args "..."]
+```
+
+**关法三选一，默认用 ①**：
+
+1. **StartupApproved 禁用标记（任务管理器「启动应用」页背后的同一个开关）** —— 注册表值原样保留，只是登录时不拉起；凡哥随时点"启用"还原，程序自己也改不回来。
+   `HKCU\...\Explorer\StartupApproved\Run` 下同名的 12 字节 REG_BINARY：**首字节 `02`=启用、`03`=禁用**，其余补零。
+   **没有这个标记 = 默认启用**，所以判断"某程序到底会不会自启"要同时看 Run 值和这条标记。
+2. 删 Run 值 —— 先把原值抄进 `run-backup.txt` 再删（老口径）。
+3. 启动夹快捷方式移到 `D:\Documents\_隔离_<日期>\`。
+
+**放法和验证**：`scripts/manage_startup.py list` 会把三处启动项 + 启动夹文件 + 每条的启用/禁用状态一次列全；写完必须回读（`reg query` 或脚本自带回读）+ 确认 exe 文件真的在。**能交付的验收口是任务管理器「启动应用」页 + 重启一次**，别拿"注册表写进去了"当完成。
+
+四条坑（都在这类活上踩过）：
+
+- **程序自带 auto_launch 开关的，别两处一起动**。Clash Verge 这类客户端有自己的 `enable_auto_launch`（在 `%APPDATA%\<app-id>\verge.yaml`），你在应用里打开它会另写一条启动项 → 重复项（有单实例锁不会双开，但没必要）。**走系统启动项就把程序里那个开关留着别碰**；它退出时不会去清别人的值。
+- **Electron / 打包类应用的 exe 常在 `release\win-unpacked\` 这种随版本变的目录里** —— 升级换目录后启动项指向空，等于白设。加这类启动项时**当场告诉凡哥：升级换目录会失效，说一声我改路径**，别让他下次开机自己发现。
+- **同名不同物**：启动夹里的 `xxx.vbs` 未必启动你以为的那个程序（本机 `Hermes_Gateway.vbs` 起的是网关 python 进程，不是桌面 App）。判断"某软件有没有自启"必须打开脚本看内容，不能只看文件名。
+- **要从 Run 键起的程序如果有需要管理员才正常工作的开关**（VPN 的 TUN 模式、要装系统服务的驱动），普通权限启动会功能不全 → 交付时把这句话说清："哪天你开 TUN 模式，我改成最高权限的计划任务"。
+
 ## 诚实边界（凡哥重视，别糊弄）
 
 - **C 盘不可能"一点别的都没有"**：pagefile、休眠文件、系统更新缓存、驱动、组件库（WinSxS）、
@@ -418,7 +443,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<技能目录>/scripts/chec
 - `local-tool-provisioning`：**装哪个工具、装哪个 venv、依赖会不会打架**（装东西的决策树）
 - `comfyui-env-ops`：ComfyUI 版本/模型/CUDA 那摊
 - 支撑文件：`scripts/scan_disk.ps1`（只读磁盘侦察）、`scripts/check_persistence.ps1`（启动项/持久化只读审计）、
-  `templates/batch_uninstall.ps1`（批量卸载脚本模板）、
+  `scripts/manage_startup.py`（单个启动项 增/关/开/删 + 回读，走 HKCU 注册表，不需管理员）,
+  `templates/batch_uninstall.ps1`（批量卸载脚本模板）,
   `references/software-inventory-2026-10.md`（99 个软件清单、已清/待清、判断依据）、
   `references/disk-audit-2026-10.md`（首次审计实证）、
   `references/community-tools.md`（社区方案取舍与"已死"名单）、
