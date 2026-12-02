@@ -78,6 +78,7 @@
 | 世界 | worldbuilding | 南溟岛/世界观/反派设计 |
 | 🎨 设计 | logo-generator | 说"设计logo/品牌标志/App图标" |
 | 🧠 **管理·人际** | **carnegie-human-relations** | **凡哥令（2026-09-15）：凡涉及管理 / 带人 / 说服 / 反馈 / 冲突 / 家庭关系，必先加载本技能按六步走，不凭小南自己思路答** |
+| 📈 **投资·A股** | **steady-a-share** | 凡哥说"稳/炒股/红利/回撤/估值分位/再平衡/分红/持仓体检"时加载：巴菲六条落成 A 股六道关卡＋三脚本（取数/算稳的指标/三道验真）。2026-12-03 建，独立验收 85/100（同期开源最高 65）｜目录 `D:\Hermes\skills\research\steady-a-share\` |
 | 🔍 **搜索·抓取** | **local-web-capabilities** | **搜索/抓取被拒（403 / 反爬 / SPA 空白 / `web_search` 报 Keyless Exa 失败）时加载：本机 wigolo + Scrapling MCP 零key搜索与反爬抓取栈** |
 | 🤖 **浏览器自动化** | **agent-browser** | **抓网页/爬取/填表单/点击/截图，或 `browser_exec` 挂了（DevToolsActivePort）、要复用 Chrome 登录态时加载：vercel-labs CLI 已内置，快照+@eN引用；⚠️ 必须 PTY 跑、禁管道** |
 | 📥 **下载引擎** | **aria2-downloads** | **凡哥说"下载/BT/磁力/种子/批量下载/下载太慢/断点续传"时加载：aria2c v1.37.0 引擎（`D:\Hermes\bin\aria2\aria2c.exe`，2.36MB）+ JSON-RPC 接口 + `scripts\a2rpc.py` 客户端；先看边界表别用错工具** |

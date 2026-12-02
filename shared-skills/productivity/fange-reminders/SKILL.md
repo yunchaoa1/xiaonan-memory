@@ -88,3 +88,7 @@ schtasks /Create /TN "Hermes_提醒_<主题>" /TR "wscript.exe \"D:\Hermes\scrip
    实测：10-16 09:30 的「核实小唐三块」一次性任务，电脑/App 当时没开着（App 14:51 才启动）→ 被判定 `run time outside grace window (120s)` → **任务被直接删除、一次都没投递**，只在 `D:\Hermes\cron\output\<job_id>\` 留一条"removed before firing"记录，**不会主动告诉你**（等于静默丢失）。
    对照：**循环任务宽限是 7200 秒（2 小时）** —— 同一天 11:00 的每日提醒 App 起来后自动 `missed its scheduled time … Running now` 补跑投递了 → **日常两条（11:00 / 17:30）是稳的，脆的只有一次性任务**。
    **对策**：① 关键提醒优先塞进**循环提醒的正文**（承诺到期就写进 11:00 例行提醒/下班提醒的数据源），别单开一次性 ② 非要一次性 → 同时建 **Windows 任务计划**（三板斧 #2）兜底 ③ 每次 App 启动后扫一眼 `D:\Hermes\cron\output\`，见到 removal 记录就立刻补挂 ④ **承诺期最后一天的提醒，前一天先 `action='list'` 确认任务还在、`last_run_at` 对得上**
+
+8. **⚠️ 别假设"反正有定时任务兜底" —— 动手前先 `cronjob(action='list')` 回读**
+   实测：记忆和 SOUL 里都写着「17:50 自动提交记忆」，实际 `D:\Hermes\cron\jobs.json` 里是 `jobs: []`（0 条），那个任务早已不存在——按文档假设它在跑，收工归档就整个漏掉，而且**不会有任何报错**。
+   对策：① 任何要"靠某个既有任务兜底"的动作（收工归档、每日提醒、日报拉取）动手前先 `cronjob(action='list')`，看 id 在不在、`last_run_at` 对不对得上 ② 不在了就当场二选一并告诉他：重建（建完回读 `next_run_at`）或改成手动跑一遍 ③ **文档、记忆、总控台里的任务号只是线索，不是事实**。

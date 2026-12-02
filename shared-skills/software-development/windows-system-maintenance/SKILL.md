@@ -390,6 +390,18 @@ python "<技能目录>/scripts/manage_startup.py" on "<显示名>" "D:\Program F
 - **同名不同物**：启动夹里的 `xxx.vbs` 未必启动你以为的那个程序（本机 `Hermes_Gateway.vbs` 起的是网关 python 进程，不是桌面 App）。判断"某软件有没有自启"必须打开脚本看内容，不能只看文件名。
 - **要从 Run 键起的程序如果有需要管理员才正常工作的开关**（VPN 的 TUN 模式、要装系统服务的驱动），普通权限启动会功能不全 → 交付时把这句话说清："哪天你开 TUN 模式，我改成最高权限的计划任务"。
 
+## 关机 / 重启：agent 执行不了，给自助路径
+
+**关机 / 重启 / 休眠这类命令在工具层是硬拦截**：`--yolo`、`approvals.mode=off`、cron 免审批一律无效，报错会直接让人在 agent 外面自己执行。撞上这条按三步走，别找第四条路：
+
+1. **明说不做，一句话给理由**：凡哥让「写个插件 / 脚本去关机」也一样拒绝——换个名字绕同一道闸，闸的意义就是「agent 永远不能自己拔电」（任务跑到一半断电＝未提交改动和库一起坏）。别写长解释，也不要把「我试过了」当交代。
+2. **他人不在机器前时，先找他自己能点的通道**（唯一合规路径）：先三处查有没有装远程控制软件——进程 `Get-Process | ? {$_.Name -match 'rustdesk|sunlogin|todesk|teamviewer|anydesk'}`、服务 `Get-Service`、ARP 卸载项的 `DisplayName`。有 RustDesk 就取本机 ID：
+   ```bash
+   "D:/Program Files/RustDesk/rustdesk.exe" --get-id     # stdout 就是纯数字 ID
+   ```
+   配置文件 `%APPDATA%\RustDesk\config\RustDesk.toml` 里只有 `enc_id` 密文，**别去解密**，用 `--get-id`。让他手机 App 连上，点远程窗口工具栏的电源按钮——**操作人是他，不是我**。密码 / 2FA 一律不由我读、不由我发，只能他自己在软件里看或重置。
+3. **顺手把代价讲清**：① 关机后远程开不了机（除非配了网络唤醒），下次得到机器前按开机 ② 关机前先把收工归档做完——当天日志 → `sync_profile.py push` → `sync_skills.py push` → git add/commit/push（**别假设有定时任务兜底**，见 `fange-reminders` 坑 8）③ 想让他「不用动手」的唯一替代是电源计划的「空闲 N 分钟自动睡眠」——这是 Windows 电源设置、不是关机，**要他点头才设**，别自己拿来当变相关机。
+
 ## 诚实边界（凡哥重视，别糊弄）
 
 - **C 盘不可能"一点别的都没有"**：pagefile、休眠文件、系统更新缓存、驱动、组件库（WinSxS）、
