@@ -27,6 +27,7 @@ Use this skill when the user wants you to learn from a video (tutorial, lecture,
 - B站-specific: `bilix` may work when yt-dlp is blocked
 - **抖音（Douyin）：yt-dlp 走不通，改走 CDP 抓流（2026-09-21 全链跑通）**。抖音接口带反爬签名（a_bogus / X-Bogus + ttwid），yt-dlp 报 `HTTP Error 403: Forbidden` → `Fresh cookies (not necessarily logged in) are needed`；`--cookies-from-browser chrome` 在 Chrome 运行时锁库失败（`Could not copy Chrome cookie database`），Edge 能读出 cookie 但抖音照样 403——**这是签名问题，不是 cookie 问题，别在 cookie 上反复试**。另注：`douyin.com/jingxuan?modal_id=<id>`（精选页形态）yt-dlp 直接报 `Unsupported URL`，得换成 `douyin.com/video/<id>`。
   **可行路径**：起一个带远程调试端口的 Chrome 实例 → playwright `connect_over_cdp` 驱动它打开视频页 → 从 network 记录里取**带签名的 CDN 直链** → curl 下载音/视频流 → ffmpeg `-c copy` 合流 → 之后照常 ASR + 抽帧。完整命令见 `references/douyin-capture.md`。
+  **前置条件（后加的，比抓流更重要）**：那个 Chrome 必须带**已登录态的 profile**。未登录 profile 无论无头还是有界面，页面都只停在“视频数据加载中”，media 直链一条都不出现。所以开跑前先 `inner_text("body")` 探一下：拿到真实标题就继续，还是空壳就直接请凡哥在窗口里扫码（详见正文 pitfall 5）。
 - **IF multiple tools fail**: suggest the user install IDM (internetdownloadmanager.com) or download via app → transfer to PC
 - **PITFALL: Do NOT spend excessive time on download attempts.** If 2-3 tools fail, report the blocker and suggest alternatives.
 
@@ -123,5 +124,6 @@ Use when the video is primarily visual (UI demos, ComfyUI workflows, drawing tut
 3. **Path formats**: vision_analyze requires Windows absolute paths. MSYS `/d/...` paths will fail with "Invalid image source".
 4. **B站 anti-bot**: B站 frequently blocks CLI downloaders and API calls. Browser-based IDM is more reliable.
 5. **抖音不要用 yt-dlp 硬碰**：403 是**签名**问题，补 cookie 解决不了（Chrome 运行时 cookie 库还锁着）。直接走 CDP 抓流，见 `references/douyin-capture.md`。
+   **2026-12 起再 + 一道登录墙**：未登录访客的 `douyin.com/video/<id>` 一律只回 `app_shell`（正文仅“视频数据加载中”，页内加载 `rcm-nocaptcha` / `webmssdk` 无感验证）。**wigolo（stealth/default/命令行）、iesdouyin 分享页、headless Chrome、有界面但全新 profile 五种都试过，全部空壳。** 唯一走通的是**已登录态的浏览器**——让凡哥在那个 Chrome 窗口扫码登录一次，刷新后标题+简介+评论立刻到手（实测拿到完整标题与 4341 字正文）。**所以顺序改成：先试 wigolo 拿标题 → 拿不到就直接请凡哥登录，别在无头浏览器上换花样。**
 6. **先读页面文本再抽帧**：视频页 `inner_text("body")` 常自带简介 + 章节时间轴；拿它对时间点抽"要点页"，比等间隔狂抽省几倍 vision 调用。接触表拼图注意 `xstack` 与 `-vf scale` 不能混用（详见 reference）。
 7. **别把整部长教程丢给 ASR**：先报 ETA、或只转关键段（见 Method A 的时长纪律）。凡哥会直接问『这么长时间吗？』——**沉默的长任务＝体验失败**，不是"后台在跑就行"。

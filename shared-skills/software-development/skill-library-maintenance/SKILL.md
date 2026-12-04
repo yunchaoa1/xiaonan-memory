@@ -464,6 +464,16 @@ cd /d/Hermes && find hermes-agent/skills -type d -name "<技能名>"
 
 **判据一句话**：跑一次 `check_drift.py`，能不能说清"哪几处改动还在、哪几处被冲掉了"。说不出，就是没做防护。
 
+### 3.12 跨机同步脚本 `sync_skills.py`：三条硬规则（2026-12-04 实测）
+
+`D:\Hermes\scripts\sync_skills.py`（**全局脚本，不在本技能目录内**）：新会话启动 `pull`、收工 `push`。踩过的坑都在 `references/skill-sync-script-semantics.md`，动手前先读那篇。三条记死的：
+
+1. **junction 不能 `rmtree`**。`D:\Hermes\skills` 下 28 个 `lark-*` 是 junction（指向 `~\.agents\skills\`，外部工具管）。Python 里 `is_symlink()` 对它们返回 **False**、`is_dir()` 返回 True，看着像普通目录，一 `rmtree` 就抛 `Cannot call rmtree on a symbolic link` 并中断整个 pull。识别必须三重：`is_symlink()` / `is_junction()` / `st_file_attributes & 0x400`。
+2. **先 `push` 再 `pull`**。pull 对普通目录仍是「共享库覆盖本地」。顺序反了会把本地新内容退回旧版——2026-12-04 因此丢了 4 个技能（`team-management-ops` / `video-learning` / `working-with-fange` / `yingju-workshop-pipeline`），靠 `cache\scratch\pull-backup` 快照才还原。**判据：`status` 里「普通目录（pull 会覆盖）」不为空就不许 pull。**
+3. **与 curator 后台写入有竞态**。`background_review` 会在会话进行中新建 reference、patch SKILL.md；它写完之后跑 pull，新文件和新段落会被一起覆盖（本 reference 就是这么丢的）。刚被后台写过补丁的技能，先 push 再 pull。
+
+外链的同步语义是「谁更新谁为准」：只有 shared 更新时才写进链接目标，本地更新则跳过并列出；`push` 整体跳过外链、`--mirror` 不删链接。
+
 ## 工具（scripts/）
 
 | 脚本 | 用途 |
@@ -474,6 +484,7 @@ cd /d/Hermes && find hermes-agent/skills -type d -name "<技能名>"
 | `disable_skills.py` / `fix_dangling_refs.py` | 批量停用 / 批量修悬空引用 |
 | `restore_skills.py` | **从 `D:/Hermes/skills-archive` 拉回归档技能**（§3.8 瘦身的逆向操作）：不带参数=列清单，`--all`=全拉回，`名字...`=只拉指定；同时自动从 `config.yaml` 的 `skills.disabled` 移除该名字 |
 | `D:\Hermes\scripts\find_skill.py`（**不在本技能目录，是全局脚本**） | **查技能入口**（§3.9 铁律配套）：`find_skill.py 穿搭` 多关键词可并用；`--all` 出启用全表。输出带 `[启用]/[禁用]/[已归档]` 标记，按相关度排序。凡哥问\"有没有相关的 skill\"时**必须先跑它再回答** |
+| `D:\Hermes\scripts\sync_skills.py`（**全局脚本**） | **跨机同步**：新会话 `pull`、收工 `push`、只读对比 `status`。语义与陷阱（junction 三重识别、谁更新谁为准、先 push 再 pull、与 curator 竞态）见 §3.12 和 `references/skill-sync-script-semantics.md` |
 
 ## 周体检检查项（凡哥要求长期保持高效精简）
 
