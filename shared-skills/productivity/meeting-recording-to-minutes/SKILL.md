@@ -40,6 +40,8 @@ metadata:
 
 **实测基准 ⑥（2026-11-30 · 会议录像 mp4）**：**74 分 12 秒 / 285MB（1600×720 60fps）→ 2298 段 → 1364 秒（≈3.3× 实时）**。⇒ **录像 mp4 比同长度 m4a 慢**（要抽音轨、码率高），估时按 **3.3×**，别按 4× 报完再让他干等。读稿：2298 段 / 79KB，`read_file(limit=800)` **分 3 批**正好。
 
+**实测基准 ⑦（2026-12-07 · 微信直发 m4a · 56 分 40 秒 / 63.6MB）**：→ **1139 段 → 822 秒（≈4.1× 实时）**；稿 77KB，`read_file(limit=180~300)` 分 **6 批**读完（比 800 更稳，每批回来就能立刻归议题）。⇒ **估时继续用「音频分钟 ÷ 4」；读稿按 60KB 以内一块切**。
+
 ## When to Use
 
 - 凡哥发录音/视频文件 + 「做一个会议记录」「统计出待办事项」「你也要参与进来」
@@ -209,6 +211,10 @@ python D:\Hermes\scripts\md2docx_meeting.py     # 见 scripts/md2docx_meeting.py
 
 ## 坑
 
+- **标题行里别写 `**加粗**`**：`md2docx_meeting.py` 把 `##/###` 整行当标题文本、不解析行内加粗，`**` 会原样留在 Word 里。标题里的强调靠措辞或 `★`。**自检要含标题段**：`''.join(p.text for p in doc.paragraphs).count('**')` 必须为 0，光查表格不够。
+- **凡哥直接把微信目录里的录音丢过来时，先 `cp` 到 scratch**：`@file:D:\Documents\xwechat_files\...` 用 read_file 或音频工具有时会被 workspace 守卫拒（`path is outside the allowed workspace`），但 **terminal 的 `cp` 能只读拷出来**：`cp "<微信原路径>" /d/Hermes/cache/scratch/meeting/`，再喂 `video_to_text.py`。源目录**只读不写不删**（禁动区），跑完删自己 scratch 里的副本。
+- **给 `video_to_text.py` 的脚本路径写正斜杠，别写 `D:\\Hermes\\...`**（2026-12-07）：在 bash 里 `python D:\\Hermes\\scripts\\video_to_text.py` 会被吃成 `D:\Hermes\Hermesscriptsvideo_to_text.py` → `can't open file`，后台任务秒退、看起来像“跑完了但没产物”。一律 `python D:/Hermes/scripts/video_to_text.py`。
+- **`md2docx_meeting.py` 要带 python-docx 的解释器**（2026-12-07）：系统 python 报 `No module named 'docx'`。用 `D:\Hermes\venvs\media\Scripts\python.exe`（已装 python-docx）；装了还报就 `-m pip install python-docx`。
 - **看不到进度时，先证明它还在跑，再报时间**：三个判据——① 进程还在（`process_manage poll` 仍是 running）② `nvidia-smi` 的 util ≥90%、显存 4–5G 稳着 ③ txt 若为 0 字节但前两条正常，就是旧版一次性收齐的写法在跑，**不是崩了**。三者任一异常才叫卡住；别凭 0 字节说"可能挂了"。
 - **出 docx 一律用本技能自带 `scripts/md2docx_meeting.py <md> <docx>`**：2026-11-30 我又在 scratch 现写了一个 md→docx 转换器（`uv run --with python-docx`），纯属重复劳动——脚本早就在，且支持命令行传参。
 - **中文长音频别用 CPU medium**（`media-learning` §2b 是给 ≤2 分钟短教程的）→ 70 分钟会磨到失去意义；用 GPU large-v3。

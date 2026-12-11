@@ -1325,6 +1325,8 @@ H206   成因三那段防重講 → "still one sentence on once"
 
 ---
 
+> 📎 **一集范围内的一致性（资产编号表 / 时长对账 / 换挡密度 / 动作—反应切镜）** 见 `references/asset-registry-and-timeline.md` —— 分镜阶段就要做，等成品出来再修太贵。
+
 ## 七、拆鏡流程
 
 ```

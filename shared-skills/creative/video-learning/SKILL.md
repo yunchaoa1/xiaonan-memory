@@ -18,6 +18,26 @@ Use this skill when the user wants you to learn from a video (tutorial, lecture,
 
 ### 1. DOWNLOAD (if not provided as local file)
 
+**先读页面正文 —— 大多数教程/科普视频根本不用下**（实测，最省时的一步）：
+
+- **「章节要点」**是平台自动生成的章节摘要，`inner_text("body")` 里直接就有每章标题 + 一段说明。四步流程、关键时间点全在里面，**比逐帧 OCR 快一个数量级**，也不用 ASR。
+- **`douyin.com/user/self?...&modal_id=<id>`（个人页/点赞页带弹窗）**：页面正文里带着整个列表每条作品的完整文案 + 话题标签 + 数据，目标那条直接可读。
+- 只有「界面上的具体参数、屏幕上滚动的代码、手把手操作的细节」才必须抽帧。
+
+**顺序固定：读正文 → 够用就到此为止 → 不够再下视频抽帧。** 先抽帧再看文本是白干。
+
+**抖音视频比 CDP 更短的一条下载路（实测可用）**：页面已经在浏览器里打开时，直接在 DOM 里取带签名的 CDN 直链，再带 referer 下载，不用去翻 network 记录：
+
+```python
+direct = js("document.querySelector('video').currentSrc")
+```
+
+```bash
+curl -sL -A "<浏览器 UA>" -e "https://www.douyin.com/" -o out.mp4 "<直链>"
+```
+
+直链带过期时间（URL 路径里那段十六进制就是），**拿到就立刻下**，隔一轮回来就是 403。下完 `ffprobe` 核时长和分辨率，确认是不是那一条再说。
+
 **PITFALL: Do NOT blindly try random CLI tools.** Search first or ask the user what tool they prefer.
 
 - Preferred: IDM (Internet Download Manager) — browser extension, one-click
@@ -25,6 +45,7 @@ Use this skill when the user wants you to learn from a video (tutorial, lecture,
 - **B站 412 先升级 yt-dlp，别急着换工具**（2026-09-09 实测）：旧版 yt-dlp（2026.6.9）抓 B 站报 `HTTP Error 412: Precondition Failed`，`uv pip install -U yt-dlp` 到 2026.8.19+ 即直接下载成功（官方已修 B 站 412）。cookie 导出（`--cookies-from-browser edge/chrome`）在浏览器运行时锁库会失败，是绕路不是正解。
 - **PITFALL (Windows/MSYS 路径坑，2026-09-09 实测)**：yt-dlp 是 Windows 原生程序，`-o "/d/数字资产/..."` 这类 MSYS 路径会被当成相对路径解析（`\d\...`）→ 文件写错位到 `C:\d\...`。给原生程序传路径一律用 `C:/...` 形式，或先 `cd` 到目标目录再用相对文件名。
 - B站-specific: `bilix` may work when yt-dlp is blocked
+- **B站搬运号多，下完先抽 2–3 帧验证是不是那部片**（实测踩过）：同一部剧在 B 站有六七个搬运版，时长从 22:32 到 48:15 不等，标题照抄但内容可能拼的、开头挂一段与剧情无关的空镜。**下完别直接抽全片**——先 `ffmpeg -ss 60 -ss <中段> -ss <靠后> -frames:v 1` 抽三张用 vision 认一眼人物，确认真是那部再全片抽帧。否则抽完一整套才发现是错的片子，白干一轮还得重下。
 - **抖音（Douyin）：yt-dlp 走不通，改走 CDP 抓流（2026-09-21 全链跑通）**。抖音接口带反爬签名（a_bogus / X-Bogus + ttwid），yt-dlp 报 `HTTP Error 403: Forbidden` → `Fresh cookies (not necessarily logged in) are needed`；`--cookies-from-browser chrome` 在 Chrome 运行时锁库失败（`Could not copy Chrome cookie database`），Edge 能读出 cookie 但抖音照样 403——**这是签名问题，不是 cookie 问题，别在 cookie 上反复试**。另注：`douyin.com/jingxuan?modal_id=<id>`（精选页形态）yt-dlp 直接报 `Unsupported URL`，得换成 `douyin.com/video/<id>`。
   **可行路径**：起一个带远程调试端口的 Chrome 实例 → playwright `connect_over_cdp` 驱动它打开视频页 → 从 network 记录里取**带签名的 CDN 直链** → curl 下载音/视频流 → ffmpeg `-c copy` 合流 → 之后照常 ASR + 抽帧。完整命令见 `references/douyin-capture.md`。
   **前置条件（后加的，比抓流更重要）**：那个 Chrome 必须带**已登录态的 profile**。未登录 profile 无论无头还是有界面，页面都只停在“视频数据加载中”，media 直链一条都不出现。所以开跑前先 `inner_text("body")` 探一下：拿到真实标题就继续，还是空壳就直接请凡哥在窗口里扫码（详见正文 pitfall 5）。

@@ -1,6 +1,6 @@
 ---
 name: feishu-daily-digest
-description: 凡哥说「上班了」时用。读飞书技术部群/天使控股群+汇报机器人，出当日群与日报汇总，供考核留痕。
+description: 凡哥说「上班了」/「拉飞书消息」时用。接口读全部群与私聊＋日报，出汇总。
 version: 1.0.0
 author: 小南
 license: MIT
@@ -14,16 +14,76 @@ metadata:
 
 ## 触发
 
-凡哥说 **「上班了」** → 立刻跑本流程。别人说这句不触发。
+凡哥说 **「上班了」「拉飞书新消息」「我要和你信息同步」** → 立刻跑本流程。别人说这句不触发。
 他上班时间不固定，**所以不用 cron 定时**，纯口令触发。
+
+## ★ 全会话同步（默认走接口，不靠截图）
+
+凡哥要求过：**「飞书里我能看到的消息，你都要看」**。落地不靠他手动点窗口截屏，靠 lark-cli **以他本人身份**全量拉。实测他名下 **27 个会话：4 个群 + 23 个私聊**（含员工私聊、外部联系人、假勤/审批/汇报/考勤 agent 等机器人）。
+
+**第一步：拿会话清单**
+```bash
+export PATH="$PATH:/c/Users/bobby/AppData/Local/OpenClaw/deps/portable-node"
+lark-cli im +chat-list --as user --types p2p,group --page-all --format json > /d/Hermes/cache/feishu_daily/chats.json
+```
+清单字段：`data.chats[]` 的 `chat_id / name / chat_mode(p2p|group) / p2p_target_type(bot|user)`。
+
+**第二步：按会话拉消息（带时间下界、正序、自动翻页）**
+```bash
+lark-cli im +chat-messages-list --as user --chat-id <chat_id> \
+  --start-time "YYYY-MM-DD HH:MM:SS" --order asc --page-all --format json > /d/Hermes/cache/feishu_daily/msg_<chat>.json
+```
+返回 `data.messages[]`：`message_id / create_time / sender.name / msg_type / content / mentions[] / deleted`。
+
+**调用四要点（踩过）**
+1. `lark-cli` 是**无扩展名的 sh 脚本**：必须 bash 跑 + 把 portable-node 加进 PATH；从 Python `subprocess` 直接 exec 会 `WinError 2 系统找不到指定的文件`。
+2. 输出**先重定向到文件再解析**，别直接读 stdout（多会话批量时会很长）。
+3. 按 `message_id` 去重 + 每会话存「读到哪」的水位线，只拉增量；否则每次全量重拉，越跑越慢。
+4. 群消息**接口就够**，不必再让凡哥点开窗口（下方屏幕 capture 只当接口失败时的兜底，不是主路）。
+
+**读得到 / 读不到（报给他时必须说清，别承诺「全部」）**
+- 读得到：他在的群与私聊里的文字消息、@ 关系、撤回标记、文件消息与大小。
+- 读不到：他不在的群；已撤回的消息；图片里的字（要下载再认字）；语音（要先转写）；附件正文（要下载）；别人发的飞书文档链接正文（要单独抓那篇）。
+- **日报不在聊天里** → 走汇报接口（见「自动读取」节），别在群里找。
+
+**第三步：用脚本跑增量，不要每次手搓命令**
+```bash
+python D:/Hermes/scripts/feishu_sync_all.py              # 增量：水位线 state.json + message_id 去重
+python D:/Hermes/scripts/feishu_sync_all.py --days 7     # 回填窗口
+python D:/Hermes/scripts/feishu_sync_all.py --digest     # 不联网，只按时间倒序列出"别人发给我的"
+```
+落盘 `D:/Hermes/cache/feishu_sync/messages.jsonl`，每条带 `direction`（out/in）、`approval`（已同意／已拒绝／待审批）、`media`（image_key／file_name／duration）。
+
+**报之前必看的两个字段（名字不算数）**
+1. **发送人 `sender`**：会话名是「这个框属于谁」，不是「这句话是谁说的」。只把 `direction=in` 的进「别人找你的事」清单——凡哥自己发出去的话被他看到当成了对方汇报，就是错在这里。
+2. **状态字段**：审批/申请卡片里的「待你审批」是**当时快照**，不是现状。要报「还没批」之前，先去审批中心查当前状态；卡上已有「已同意」字样就直接当已批处理。
+
+**隐私**：私聊内容只存本机、不往任何群或第三方转；汇总里只报「谁、什么事、要不要他动」。
+
+**敏感信息纪律**：群里出现的账号、初始口令、密钥、客户资料，台账只记「谁发了哪一类」，**汇总里不复述原文**；顺带给处置建议（改个人密码、开强密码策略）。
 
 ## 一句话需求
 
 凡哥原话：「团队协作和跨部门协作需要每天对群里的信息做汇总」——汇总结果直接当**考核留痕证据**（谁 @ 了多久没回、谁的配合请求超时、跨部门需求响应时效、日报谁没交）。
 
+## 铁律：先定时间，再拉数据
+
+凡哥 2026-12-07 明确要求：**每次先 `date` 确认「今天是几号、周几」，再拉最新最近的窗口**，不许拿昨天的判断当今天用（他会隔天/隔周末才问，凭印象算日期必错）。
+
+```bash
+date "+%Y-%m-%d %H:%M %A"          # 第1步：定今天
+python D:\Hermes\scripts\feishu_daily_pull.py --auto   # 第2步：拉最近窗口（--auto 自己按 state 算增量）
+```
+
+- 凡哥说「昨天」→ 用 `date` 的结果减一天，不要用会话里上次的日期。
+- 凡哥说「最新/最近」→ 拉完按 `commit_time` 倒序看，报到手的最后 N 份，不是报「昨天」。
+- 凡哥发截图 → 截图里的提交时间就是线索，先按那个时间对齐再拉，别自己猜是哪天。
+- 周末（周六日）一般没人交，别当成漏交报警；跨周末的「当日未交」判定要落在**工作日**。
+
 ## 执行步骤
 
-1. **读汇报机器人**（飞书左侧会话「汇报」，带机器人标签）
+1. **先用接口拉全部会话**（见「全会话同步」）——屏幕 capture 只在接口不可用、或要读某张汇报卡片的排版时兜底。
+2. **读汇报机器人**（飞书左侧会话「汇报」，带机器人标签）
    - `computer_use(action='capture', app='Feishu.exe', mode='som')`
    - 从 AX 树文本里取：**汇报提交统计**（应交/实交/缺谁）、**每人日报卡片**（今日完成/卡点/解决方法）
 2. **读技术部群**（凡哥点开会话后同样 capture 读 AX 树）
@@ -75,7 +135,7 @@ in_y = (目标y + 11)   / 1.065
 ## ⚠️ 其它踩过的坑
 
 1. **文字能读，点击不稳**：AX 树里消息文本、汇报卡片、统计数字全都能直接读，**不需要 OCR**。但 `coordinate` 点击在这台多屏机器上映射异常 —— 传 `[1500,528]` 实际点到 `(2832,551)`，传 `[1001,497]` 点到 `(2312,518)`，**两次都点飞**。
-   → **做法：让凡哥自己把技术部群 / 天使控股群 / 汇报 点开**（他点一下即可，不用截图、不用发给我），我 capture 就能读到整页内容。
+   → **做法**：读群与私聊**一率先走接口**（见「全会话同步」），根本不碰屏幕；只有接口拿不到、或要看汇报卡片的排版时，才请他打开对应会话，我 capture 读 AX 树（他点一下即可，不用截图）。
 2. `element=` 裸索引会被拒：报 `bare element_index is not accepted; pass element_token, or snapshot_id together with element_index`。当前 capture 结果**不带 token/snapshot_id**，所以 element 点击走不通。
 3. `click` 的 `app` 参数要用 `Feishu.exe`（不是中文名「飞书」，否则报 `input_target_mismatch`）。
 4. 窗口最小化 / 锁屏时读不到 → 直接告诉凡哥「飞书窗口得开着」。
@@ -107,5 +167,7 @@ lark-cli api POST /open-apis/report/v1/tasks/query --as user \
 ## 验收标准
 
 - 汇总里每条都能落到「谁、几点、说了什么、有没有回」
+- 「别人找我」的条目必须全部来自 `direction=in`；凡哥自己发出的不能混进去
+- 涉及审批/申请的，写的是系统当前状态，不是历史卡片的标题
 - 日报部分要给出**谁没交 / 谁迟交**
 - 落盘成功（`集团/飞书摘要_YYYY-MM.jsonl` 追加一行）才算完成

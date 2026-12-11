@@ -1,5 +1,51 @@
 # 抖音视频抓取（CDP 方案 · 2026-09-21 实测全链跑通）
 
+## 🔇 铁律零：抓视频一律静音，不许外放
+
+抓取/拉片只为了拿标题、帧、字幕、转写，**从不需要真的听**。开着外放＝在凡哥电脑上突然冒出短视频声音，是纯粹的打搅。**这不是等他抱怨再纠正的事，是开跑前就该设好的状态。**
+
+**每一条抓取路径都要落实静音，缺一条就漏一条：**
+
+1. **起 Chrome 时**：命令行加 `--mute-audio`（与 `--remote-debugging-port` 同一行写）。
+2. **打开页面后立刻执行，只静音、不要暂停**：
+   ```python
+   js("""(() => { let n=0; document.querySelectorAll('video,audio').forEach(v=>{ v.muted=true; v.volume=0; n++; }); return n; })()""")
+   ```
+3. **抽完帧回来复查一次**：视频页会自己连播（推荐流、自动下一集），重新静音或关掉标签。
+4. **收工时把那个浏览器实例关掉**，别留在后台继续播。
+
+**PITFALL：静音不要顺手写 `v.pause()`。** 抖音播放器被 pause 之后再 seek，`readyState` 会永久停在 `0`、`videoWidth` 变 `0`，此后所有抓帧全部返回 `null`，刷新页面也常常不再恢复。静音用 `muted=true` 就够；真要抽帧再 `pause` + `currentTime`，抽完立刻恢复播放或整页重开。连续 seek 抽十几帧时尤其容易撞上——**发现 `videoWidth:0` 不要继续 seek，直接重开页面**。
+
+**判断有没有漏**：`page_info()` 之后如果页面在跑视频，先静音再读正文——顺序反了就已经响过几秒。
+
+---
+
+## ⚡ 登录态的第一顺位：Hermes 自带浏览器
+
+**在请凡哥扫码之前，先试 `browser_exec`。** 它驱动的那个 Chrome 用固定 profile 目录（`D:\Hermes\browser-profile`），**里面带着登录态**——直接导航到 `douyin.com/video/<id>`，`js("document.body.innerText")` 就能拿到完整正文：标题、点赞/评论/收藏/分享、发布时间、作者昵称 + 粉丝数 + 获赞数、**作者全部作品标题**、前几条热评。
+
+```python
+new_tab("https://www.douyin.com/video/<id>")
+wait_for_load()
+js("""(() => { document.querySelectorAll('video,audio').forEach(v=>{ v.muted=true; v.volume=0; }); })()""")
+print(js("document.body.innerText")[:3000])
+```
+
+判据：正文里出现「粉丝 x 万 / 获赞 x 万」这类数字＝真的进到页面了；只剩「扫码登录 / 获取验证码」＝登录态掉了。
+
+**所以抖音链接的完整顺序是：**
+
+```
+wigolo fetch（10 秒拿标题/简介）
+  → browser_exec 读 innerText（拿正文 + 作者 + 作品列表，零成本）
+  → 仍不够才请凡哥扫码登录
+  → 要音视频流才上 CDP 全链
+```
+
+**前两步都不需要凡哥动手**，别一上来就让他扫码。
+
+---
+
 ## 🚨 凡哥发抖音链接时的固定动作（2026-10-21 复盘，别再走弯路）
 
 **第一个动作永远是这条，不许先上 camoufox / browser_use / yt-dlp：**
@@ -35,8 +81,15 @@ wigolo fetch "https://www.douyin.com/video/<id>" --force-refresh --json
 | URL 形态 | 结果 |
 |---|---|
 | `douyin.com/video/<id>` | ✅ 真实标题 + 简介全文 |
-| `douyin.com/user/self?...&modal_id=<id>&showTab=like` | ❌ 登录壳（"登录后即可观看喜欢、收藏的视频"）|
+| `douyin.com/jingxuan?modal_id=<id>` | ❌ 渲染成整个精选列表，**第一条往往不是你要的那条**（别把当前播放的视频当成目标） |
+| `douyin.com/user/self?...&modal_id=<id>&showTab=like` | ❌ 同上，渲染成整个“喜欢”列表；未登录时是登录壳（"登录后即可观看喜欢、收藏的视频"）|
+| `douyin.com/user/<昵称>` | ❌ 直接输中文昵称会返回**“用户不存在”**——用户页必须用 sec_uid（`/user/MS4...` 开头），从视频页的 `a[href*="/user/"]` 取 |
 | `iesdouyin.com/share/video/<id>/` | ❌ 同上，登录壳 |
+
+**处理任何抖音链接的第一步永远是：从 URL 里把数字 ID 抠出来，改写成 `douyin.com/video/<id>`。**
+`modal_id=7710495418282511626` → `douyin.com/video/7710495418282511626`。
+这一步不做，后面所有抓取都在抓错对象（拿到的正文里全是别人的标题）。
+
 
 判据：输出里 `content_completeness.level: "shell"` + `reason: "app_shell"` ＝ **不是内容**，别当正文用；但 `evidence` 里可能仍带标题/简介，先翻那里再决定是否升级方案。
 
@@ -194,6 +247,22 @@ ASR 转写（`Method A`）→ 抽帧 / 要点页 vision（`Method B`）。
 
 - **评论**：`aweme/v1/web/comment/list/` 响应里拿前几条（完整翻页需签名，别硬啃）。
 - **已知边界**：搜索页（`/search/`）未登录弹扫码框，不能无登录搜站内；找到的线索用 web_search 到站外补。
+- **作品封面批量取**（要判断一个创作者的整体画风/颜值时最有用）：主页滚动 5–6 次触发懒加载，然后**只取作品卡片内**的图。别用 `document.querySelectorAll('img')`——那样会混进头像、广告位、导航图标（实测 53 张里一半是垃圾，拼出来是广告和别家视频）。
+  ```python
+  js("""(() => { const out=[]; document.querySelectorAll('a[href*="/video/"]').forEach(a=>{
+    const im=a.querySelector('img'); if(!im) return;
+    out.push({src: im.currentSrc||im.src, w: im.naturalWidth, h: im.naturalHeight,
+              title: (a.innerText||'').replace(/\\n/g,' ').trim().slice(0,50)}); }); return out; })()""")
+  ```
+- **封面原图放不大，别浪费时间**：`~tplv-dy-cropcenter:323:430` 这个尺寸参数和 URL 上的 `x-signature` 绑定，改成 `1080:1440`（连同 `sh=323_430` 一起改）会被服务端降级回 323×430；把整个 `~tplv-*` 段删掉也拿不到原图。**323×430 已经足够看清五官**，直接拼九宫格交给 vision。
+- **抓帧用 canvas 存 JPEG，比截图干净**：截图带着播放器 UI 和侧栏；`drawImage` 只取视频帧本身，而且拿到的是原生分辨率（实测 1024×576，比页面截图清晰）。
+  ```python
+  js("""(() => { const v=document.querySelector('video'); if(!v||!v.videoWidth) return null;
+    const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight;
+    c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',0.92); })()""")
+  ```
+  返回 `data:image/jpeg;base64,...`，Python 侧 `base64.b64decode` 落盘即可。
 
 ---
 
@@ -229,6 +298,49 @@ ffmpeg -loglevel info -i in.mp4 -vf "select=gt(scene\,0.2),showinfo" -vsync 0 -f
   计数 = 镜头切换数；均值镜头时长 = 总时长 ÷ （切换数 + 1）。
 
 ---
+
+## 教学/演示类视频（屏幕录制）的高效提取顺序
+
+像“用 XX 软件做 YY 的全流程”这种**录屏教程**，目标不是听口播，是**把屏幕上的操作步骤和链接提取出来**。顺序错了会白烧一堆 vision 调用：
+
+**① 先读「章节要点」，一次拿全片骨架（零成本）**
+
+开了 AI 章节的视频，`document.body.innerText` 里直接有整块的：
+
+```
+章节要点：共6个
+00:00 引言
+00:34 Magnitude介绍
+  Magnitude是一款开源推理引擎，通过智能缓存、SSD专家流式加载…
+01:00 下载与安装
+…
+```
+
+**时间戳 + 每段一句话摘要都在里面**，不下载、不抽帧、不起 CDP。先把它落下来当提取大纲，后续抽帧只针对“需要看具体界面/文字”的那几段。
+
+**② 抽帧按章节时间点定位，不搞等间隔狂抽**
+
+一个 2 分钟的教程等间隔抽能出 68 张，绝大多数是重复画面。改成：挑 3–4 个关键章节的时间点，每组抽 6 张（每 2 秒一张）拼 3×2 宫格，一次 vision 看一组。**6 张一组的信息密度最高，再多 vision 就开始泛泛而谈。**
+
+```bash
+D:/tools/ffmpeg/ffmpeg.exe -loglevel error -i f012.jpg -i f013.jpg -i f014.jpg \
+  -i f015.jpg -i f016.jpg -i f017.jpg \
+  -filter_complex "[0][1][2]hstack=inputs=3[a];[3][4][5]hstack=inputs=3[b];[a][b]vstack=inputs=2,scale=1400:-1" \
+  -y seg1.jpg
+```
+
+（拼图输出路径必须写**原生 `C:/` `D:/` 带盘符的完整路径**；在 git-bash 里给 ffmpeg 传 `/d/...` 会报 `Could not open file`。）
+
+**③ 分辨率 ≤1024×576 的录屏：只指望大字，小字读不出来**
+
+实测这类片源上，vision 能稳定读出来的是：**侧栏标题、列表项、按钮文案、表格行名**（“Skill库”、技能名清单、章节标题）。
+**读不出来的是**：聊天对话框正文、输入框里的指令、设置面板的细节项——它会明确告诉你“分辨率受限无法逐字辨认”。
+
+→ **别为了抠对话框里的那行字反复加 vision 调用。** 小字拿不到就换来源：视频简介、章节要点、作者主页作品列表、口播转写（`scripts/mangju_asr.py`）、或者直接把关键字（工具名/项目名）丢给 `web_search` 找官方仓库。**找到 GitHub 仓库再读文档，比从屏幕上抠字快十倍且更准。**
+
+**④ 评论区/简介里的链接就是答案**
+
+博主说“仓库地址我放评论区了”——先去读 `document.body.innerText` 里的评论区和简介，找不到再走接口。**推断仓库名（`owner/repo`）要写准大小写**，带中文名当路径会 404。
 
 ## 已知局限（写清边界，别当成"抖音不能抓"）
 

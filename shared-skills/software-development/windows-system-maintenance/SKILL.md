@@ -59,8 +59,11 @@ ProgramData TOP、C:\Windows 关键子目录、用户隐藏缓存点、已重定
   清单里，我备份数据后卸了，他下一句是"好用便签先留着我有用"——虽然靠备份 + 官网重装救回来了，
   但这是**白干一轮 + 打断他手头的事**。以后固定顺序：
   **备份 → 单独问"这个里面有你的数据，要不要留" → 才动**。救回流程见 `references/data-bearing-app-recovery.md`。
-- **禁删清单**（2026-10-20 凡哥确认在用）：Xmind（他要我用它画思维导图）、炉子（待研究用法）、
-  好用便签、Chrome / Edge / UC / 夸克（四个浏览器都在真用）、WPS / 飞书 / 微信 / 剪映 / ComfyUI 及依赖。
+- **内容类禁删（与软件禁删同等）**：南溟岛 IP 全套（世界观、57 角色、`D:\数字资产\图片资产\IP角色` 等）与我们梳理出来的规范文档（`D:\Documents\我的文档` 那一批）。清理时只删视频、缓存、旧版重复件；这两类是**设定与结论**，一张一个都不碰。他即便说「视频内容可以都删掉」，也只作用于视频文件本身——不要顺手动到同目录下的 psd、版权人物图、设定稿。
+- **禁删清单**（凡哥确认在用）：Xmind（他要我用它画思维导图）、炉子（待研究用法）、
+  好用便签、Chrome / Edge / UC / 夸克（四个浏览器都在真用）、WPS / 飞书 / 微信 / 剪映。
+  ⚠️ **ComfyUI 已从清单移除** —— 2026-12-11 凡哥决定「本地 ComfyUI 不打算用了」，整个安装目录已删（约 128GB），
+  成品与素材已归档到 `D:\数字资产\ComfyUI归档\`。**别再把它当在用软件、也别再提议装回来。**
 
 ## 铁律 3 · 改系统设置前记下原值
 
@@ -81,7 +84,8 @@ ProgramData TOP、C:\Windows 关键子目录、用户隐藏缓存点、已重定
   `MovedApps`（飞书/剪映/豆包/网易云）、`AppData`（微信/WPS/企业微信/剪映/录屏/迅雷）、`temp`、`数字资产`、`下载`、`Documents`、`Hermes`
 - 已有 junction：`AppData\Local\Doubao`、`AppData\Local\NetEase` → `D:\MovedApps`
 - 默认**不是管理员**；winget 已装（v1.29.380）但**不在 PATH**
-- **凡哥真实在用的软件只有三个**（2026-10-20 他亲口）：**ComfyUI（主力）、WPS（办公输出）、剪映（偶尔）**。
+- **凡哥真实在用的软件**（2026-12-11 更新）：**WPS（办公输出）、剪映（偶尔）**；
+  原先的「ComfyUI 主力」已于 2026-12-11 停用并整套删除，生图生视频改走云端 API。
   同日又补：「可能 blender 用一用……**可能会让你操控去 3d 建模**」→ Blender 列进「可能要用」。
   **它走 Python（bpy）驱动，跟 .NET 无关**；真要建模时我写 bpy 脚本或用 computer_use 直接操控，不用他手点。
   其余大半是历史残留 → 删软件时判断可以果断，但**每件仍要逐个问**（他定的规矩："一个一个过，你来问我"）。
@@ -238,6 +242,118 @@ powershell -NoProfile -Command "Start-Process powershell -Verb RunAs -ArgumentLi
 
 **绝对不碰**：`C:\Windows\Installer`（删了软件无法卸载/修复，可用专用工具清孤立项）、
 `C:\Windows\WinSxS` 手删、`pagefile.sys` 直接删文件（要改设置）、`System Volume Information`。
+
+## 整体删除大型软件（十几万文件 / 上百 GB）
+
+凡哥说「这个软件我不用了，全部删掉」时走这套。**别抬手就 `rm -rf`** —— 这类目录里混着三类不能盲删的东西：
+他自己的作品、他上传的素材、以及同一个父目录下**跟这个软件无关的独立项目**。
+
+**① 先量体积 —— 用 Python，不要用 `du`**
+
+`du -sh` 在 git-bash 里跑 100GB / 10 万文件的目录**会卡死**（实测 400s、500s 两轮都超时，一个字节没吐）。
+改用 `os.scandir` 手写遍历，同目录 **0.9 秒**出结果（脚本：`scripts/dirsize.py`）：
+
+```bash
+python <技能目录>/scripts/dirsize.py "D:/SDkecheng/models" "D:/SDkecheng/ComfyUI" "D:/SDkecheng/output"
+# → 113.01 GB   57 个文件   (0.0s)
+```
+
+⚠️ **软链接会把体积重复算一遍**：`ComfyUI/models -> D:\SDkecheng\models` 这种，两个路径加起来看着 245GB，
+实际只有 128GB。量完先 `ls -ld` 看是不是链接，再下结论，否则"能腾 245G"报出去就是错的。
+
+**② 数据目录先备份再删**
+
+装软件的树里常藏着用户产物，删前必须逐个看一眼：
+
+| 目录 | 里面是什么 | 处理 |
+|---|---|---|
+| `output/` | 跑出来的成片、图片 | **备份走** |
+| `input/` | 他上传的素材、项目参考图 | **备份走** |
+| `user/` | 软件自己的数据库（工作流、会话） | 备份或问一句 |
+
+本次实证：`output/` 13 个已成片、`input/` 188 个素材（含某项目的场景图 `04_room_*` 系列）
+—— 这些**没备份就删了等于删他的活**。备份到 `D:\数字资产\<软件名>归档\`，一个子目录一个源目录。
+
+**同一个父目录下跟软件无关的东西一律不动，单独问他**：本次 `D:\SDkecheng\` 除了 ComfyUI，
+还躺着 `RVC-WebUI`（8.26GB 语音克隆）、`sparkart-clone`、`小南学习课堂` —— 只删 ComfyUI，其余报给他决定。
+
+**③ 删之前确认没有进程在跑**
+
+```bash
+python -c "import psutil;[print(p.info['pid'],' '.join(p.info['cmdline'] or [])[:100]) for p in psutil.process_iter(['pid','name','cmdline']) if p.info['name'] and 'python' in p.info['name'].lower()]"
+```
+
+看**命令行里的路径**判断进程属于谁 —— 这次十几个 python 进程全是 `D:\Hermes\` 的，不是 ComfyUI，才敢删。
+（`tasklist` 只给名字，`wmic` 在 Win11 已被移除会 `FileNotFoundError`，用 `psutil`。）
+
+**④ 删：先清属性，再 rmtree 带 onerror 重试**
+
+`shutil.rmtree` 直接跑会在这两处失败：
+
+- **`PermissionError [WinError 5]`** —— `.git/objects` 里的文件是**只读**的
+- **`OSError [WinError 1920]`** —— 系统暂时访问不了（杀软/索引在扫）
+
+正解（这几步抄进 python 跑，不要用 shell 的 rm）：
+
+1. 先 `attrib -r -s -h /s /d <目录>` 一把清掉只读/隐藏/系统属性
+2. 再 `shutil.rmtree(path, onerror=...)`，onerror 里 `os.chmod(path, stat.S_IWRITE)` 后重试
+3. 整个 rmtree 外再套 3 轮重试（1920 类的占用会自己松开）
+4. **还删不掉就上权限**：`icacls <目录> /grant administrators:F /t /c /q` + 逐文件 `os.chmod(f, stat.S_IWRITE)` 之后再 rmtree。
+   实测：`attrib` 对一批只读的 mp4 不生效，rmtree 的 onerror 也救不回来，补这一步才一次过（10 个视频全部清掉，目录随之消失）。
+
+⚠️ **被正在运行的软件攥着的空目录删不掉是正常的**：WPS 跑着时 `Documents\KingsoftData`、`WPSDrive` 报 `OSError`，里面 0 个文件。**别为它反复重试或去杀进程**——0 字节，留着不占空间，报一句「WPS 占着，0 字节」即可。
+
+⚠️ **`cmd //c "del /f /q ..."` 从 git-bash 调不通** —— 会掉进 cmd 交互模式，命令根本没执行，
+而且**看起来没有报错**（`ls` 一查文件还在）。要么用 Python 删，要么路径完全按原生 `D:\` 写并确认执行。
+
+**⑤ 验收：看空间差值 + 目录是否还存在，不看退出码**
+
+```bash
+df -h /d | tail -1     # 删前记一次、删后记一次，差值要和量出来的体积对得上
+ls -d <目录> 2>/dev/null || echo "✓ 已删"
+```
+
+本次：127GB 可用 → 240GB，多出 113GB，跟量出来的 128GB 吻合（差的 15GB 是硬链接去重）。
+**报给凡哥的数字必须是 `df` 前后的实测差值**，不是自己加出来的估算值。
+
+**⑥ 旧备份 / 归档目录：先证明它冗余，再删**
+
+磁盘里常有 `_卸载备份_<日期>`、`归档_<日期>`、`pre-update-*.zip` 这类目录。凡哥会问「这个还有意义吗」——**别靠目录名和日期猜，逐文件比对当前在用的数据和备份**：
+
+1. 先定位**现在真正在用的数据目录**（软件装回后数据常在 `C:\Users\<user>\<软件名>\data\`，不在 Program Files 里），`ls` 出来看文件清单
+2. 两边同一份文件列表比 **文件数 + 每个文件大小 + mtime**
+3. 判据：**当前库更大/更新时间更晚、其余文件逐个一致 → 备份是卸载时的旧快照，已冗余，可删**；反之有备份独有或更新的文件 → 留着
+
+实证：好用便签的卸载备份 15 个文件里 13 个大小完全一致，只有主库（备份 1,634,304 / 当前 1,654,784）和 `global.ini`（50 / 331）不同，且当前库当天还在写 → 确认冗余后删掉，没动在用的那份。
+**注意**：这类库常是加密的（`sqlite3` 打开报 `file is not a database`），**看不到内容不等于没价值**——只能靠上面的大小/时间比对来判，别凭「打不开所以没用」下结论。
+
+
+### 本机已知的大块占用（2026-12-11 清单；表内各项**已全部删除**，留作复盘）
+
+**2026-12-11 凡哥说「全部删掉」之后，下表这些全没了**：模型权重、pnpm/uv 缓存、升级备份、ai-toolkit、RVC-WebUI、微信视频缓存。
+删完 D 盘 **115G/624G（19%），可用 510G**。
+
+现在他再问「还剩这么多都是什么」，正确答案是这几块（别再报已经删掉的）：
+Program Files 33G ｜ AppData 23G ｜ MovedApps 13G（NVIDIA 5 / 豆包 3.3 / CUDA 3.1 / 网易云 2）｜
+Program Files (x86) 7G ｜ `D:\Documents` 3G（微信文件 2.7G，里面 **会议录音 m4a 416MB 不能删**）｜
+`D:\SDkecheng` 不到 1G。表里没有的再全盘扫。
+
+> 判「还能不能删」的顺序：先看是不是**禁删清单**（南溟岛设定 / 梳理成果 / 好用便签 / Xmind / 炉子），
+> 再看有没有**他的作品或会议录音**，最后才看体积。体积最大的那块往往是最不能删的那块。
+
+| 位置 | 实测体积 | 是什么 | 能不能动 |
+|---|---|---|---|
+| `D:\Prompt\models` | 231.85 GB | 本地大模型权重（Qwen 27B / 9B / 4B 共 6 个） | 他不用就整目录删 |
+| `D:\Hermes\cache\pnpm` | 11.82 GB | 包管理器下载缓存 | 随时可删，要用会自己重下 |
+| `D:\Hermes\backups` | 10.91 GB | 升级前备份（`hermes-update-*` 目录 + `pre-update-*.zip`） | 系统跑稳后可删 |
+| `D:\ai-toolkit-win` | 10.63 GB | LoRA 训练工具（venv 8.5 + output 2.1） | 不训 LoRA 就删 |
+| `D:\SDkecheng\RVC-WebUI` | 8.26 GB | 语音克隆/翻唱，与 ComfyUI 无关 | 单独问 |
+| `D:\集团宣传片素材` | 7.74 GB | 设计素材（psd / 版权人物图 / 各版本） | **视频可删，psd 与图片一张都别碰** |
+| `D:\Documents\xwechat_files\<id>\msg\video` | 2.6 GB | 微信聊天视频缓存 | 可删 |
+
+**预期管理：用户说「视频都删掉」通常腾不出多少。** 全盘 15.8 万个视频文件里，>50MB 的只有 23 个、合计 4.1 GB。先量再报，**别把「删视频」当省空间方案**——真正的大头是模型权重、包管理器缓存、升级备份。
+
+**量化异常也是线索**：`Qwen3.5-27B-abliterated` 一个目录 113 GB，而正常 27B fp16 约 54 GB——体积翻倍通常是同一模型存了多份精度/多个合并版本，报体积时说明一句，别让他以为「27B 就这么大」。
 
 ## 装 / 升 / 卸软件（winget 内核）
 
@@ -411,6 +527,7 @@ python "<技能目录>/scripts/manage_startup.py" on "<显示名>" "D:\Program F
 
 ## 坑（都踩过或实测过）
 
+- **目录名不能当内容判断依据，必须先下钻一层**。实测：全盘最大的一块 231.85 GB 在一个叫 `D:\Prompt` 的目录里，名字看着像提示词库，实际是 `Prompt\models\` 下的六个本地大模型权重。凡哥问「还剩这么多都是什么」时，**顶层目录名只能当线索不能当结论**，每个大目录都要 `os.scandir` 看一层子目录才报。
 - **`winget` 在 bash/powershell 都找不到** → 是 PATH 没登记，走 WindowsApps 别名全路径，不是没装
 - **MSYS 路径不转译**：`mklink` 是 cmd 内建 → `cmd //c mklink /J "C:\..." "D:\..."`，路径用 `C:\` 原生写法
 - **C 盘剩余空间要自己算**：`C: free 33.7GB / total 298.7GB` 这种行是 bash 认不出的，用 PowerShell 取
@@ -455,7 +572,8 @@ python "<技能目录>/scripts/manage_startup.py" on "<显示名>" "D:\Program F
 - `local-tool-provisioning`：**装哪个工具、装哪个 venv、依赖会不会打架**（装东西的决策树）
 - `comfyui-env-ops`：ComfyUI 版本/模型/CUDA 那摊
 - 支撑文件：`scripts/scan_disk.ps1`（只读磁盘侦察）、`scripts/check_persistence.ps1`（启动项/持久化只读审计）、
-  `scripts/manage_startup.py`（单个启动项 增/关/开/删 + 回读，走 HKCU 注册表，不需管理员）,
+  `scripts/manage_startup.py`（单个启动项 增/关/开/删 + 回读，走 HKCU 注册表，不需管理员）、
+  `scripts/dirsize.py`（**快速量目录体积**：os.scandir 遍历，100GB/10万文件 1 秒出结果；`du -sh` 在这种目录上会卡死）、
   `templates/batch_uninstall.ps1`（批量卸载脚本模板）,
   `references/software-inventory-2026-10.md`（99 个软件清单、已清/待清、判断依据）、
   `references/disk-audit-2026-10.md`（首次审计实证）、

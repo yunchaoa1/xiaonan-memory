@@ -51,7 +51,27 @@ The reliable order is: define the spatial truth table; generate a customer-revie
 
 ## Character Consistency
 
-Use the vertical template to lock face, hair, shoulders, chest, wardrobe, and worn accessories. Keep external props separate. For a recently discharged serviceman, “short crew cut, natural hair color, not permed or dyed, sides and nape gradually clipped shorter” is sufficient; do not specify millimeters or rigid regulations unless sourced. Expansion uses the approved template as the first reference, with shared head-height and ground-line logic. A side view means one side only.
+Locked and variable are two different layers. Decide which layer the deliverable needs **before writing any prompt**, because getting this wrong is the difference between a series and a train of strangers.
+
+**Single deliverable (one template → one expansion):** lock the whole look — face, hair, shoulders, chest, wardrobe, worn accessories. Expansion uses the approved template as the first reference with shared head-height and ground-line logic. A side view means one side only.
+
+**Serial character (multi-episode, multi-scene, costume and age changes):** lock only the skeleton, leave the styling free.
+
+| Layer | What belongs here | How it is carried |
+|---|---|---|
+| Skeleton (locked) | Face shape, three-fifths proportions, eye shape, eyelid type, nose bridge and tip, lip shape, chin, build, height | Identical in every version; this is what must never drift |
+| Styling (variable) | Hairstyle, hair color, wardrobe, makeup, accessories, expression | One version per scene / age / role, stored as separate versions |
+
+A serial character is **one skeleton wearing different outfits** — not one face frozen forever. Losing the skeleton is the failure; changing the styling is the point.
+
+Reading the symptom tells you which layer broke:
+
+- Portrait sheet set side by side shows a different jaw line, different eye spacing, or a different nose width → **skeleton drifted, fatal, redo from the locked template.**
+- Sheets show the same girl in a school uniform, then in a cocktail dress with a different hairstyle → **styling changed, correct, no action.**
+
+For a recently discharged serviceman, “short crew cut, natural hair color, not permed or dyed, sides and nape gradually clipped shorter” is sufficient; do not specify millimeters or rigid regulations unless sourced.
+
+When the task is to reverse-engineer a reference character's face — or the user says a character looks good and wants to know why — follow `references/character-face-aesthetics.md`.
 
 ## Prop Consistency
 
@@ -78,3 +98,11 @@ Local rewrite requests belong to the platform model, which interprets intent, id
 ## References
 
 Use `references/prompting-evidence.md` for condensed research and source notes.
+Use `references/character-face-aesthetics.md` to reverse-engineer a reference character's face, to answer "why does this character look so good", or to set the beauty standard for a drama role (甜中带御 / 猫系奶凶 formulas, the sharpness budget, and the realism-vs-beauty tradeoff live there).
+Use `references/minimax-h3-image.md` for the image API contract, runnable script skeleton, and three verified model behaviours (negative prompts backfire, models converge on an average face, over-specified realism turns ugly).
+
+## Image Channel
+
+剧集与漫剧项目出图走 **MiniMax-H3-Image**（见 `references/minimax-h3-image.md`）。试方向用 1K、定稿再上 2K，出图前先报张数与档位。
+
+写提示词前先定清楚两件事，顺序不能倒：**这张图是「资产」还是「效果图」**。资产不带光（浅灰底、平光、无投影、无虚化），光留给场景提示词；效果图才用完整布光。搞反了等于把某一镜的光锁进资产，后面每场戏都洗不掉。

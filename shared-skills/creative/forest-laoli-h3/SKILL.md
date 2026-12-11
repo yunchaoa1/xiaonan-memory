@@ -80,6 +80,10 @@ G0 锁  →  ① 剧本  →  ② 资产  →  ③ 分镜  →  ④ H3 编译  �
 - **六段式**：`subject_definitions` / `summary` / `retention_analysis` / `detailed_description` / `overall_soundscape` / `non_diegetic_music`（顺序固定）
 - 指令行只有 I2VA / FL2VA / L2VA 需要，**Ref2VA 没有**。
 
+> ★ **官方硬约束：参考图与首尾帧互斥**（官方接口原文）：content 里出现 `reference_image`/`reference_video`/`reference_audio` 任一 role，就不能再出现 `first_frame`/`last_frame`，反之亦然。
+> ⇒ **「9 图锁人 + 首尾帧精确接戏」一次请求做不到。** 三条路：① 走 Ref2VA，接戏靠空间锚点卡＋维持句；② 走 I2VA/FL2VA，人物一致性交给首帧图本身；③ **混合（社区主流）：上一镜末帧 + 新机位场景图 → 先合成一张新首帧 → 再走 I2VA**。
+> ⇒ **写稿不许串味**：Ref2VA 稿不写「首帧/尾帧」式指令；FL2VA/I2VA 稿不写 `<Picture N>`。详见 `references/consistency-and-control.md`。
+
 ## 五、铁律二十条（违反即返工）
 
 1. **单段 4-15 秒**，与载荷 `duration_seconds` 一致。
@@ -134,6 +138,7 @@ G0 锁  →  ① 剧本  →  ② 资产  →  ③ 分镜  →  ④ H3 编译  �
 | **`references/checklist.md`** | **★ 每次出稿前逐项打勾**：62 项必查（A 锁 → I 交付 + 四大真机防崩专项） |
 | **`references/gates.md`** | 判断"这稿能不能交"：P0 阻断 25 条 / P1 修复 16 条 / P2 优化 7 条；改稿复验闭环 |
 | **`references/diagnose.md`** | **★ 片子跑崩了 / 生成一直卡着**：50 条症状 D01-D50 + **卡死四维排查树（贴错素材 vs 真假卡审核 vs 物理死锁 vs 渲染端排队）** |
+| **`references/consistency-and-control.md`** | **★ 站位/场景一致到底怎么锁**：官方参考图与首尾帧互斥的三条落地路、人/景/站位各自的最优解、Fun ControlNet Union（depth/pose 控制视频）参数与上游 3D 摆位、全景切多机位、分镜表必须多的三列 |
 | **`references/spatial-anchor-and-hold.md`** | **★ 站位/门窗/分身专治**：空间锚点卡、维持句、动作预算、段01-04 逐帧取证（H28-H33） |
 | **`references/atmosphere-and-light.md`** | **★ 氛围感/国漫 3D 塑料感**：三层分工判据、段首六件套、国漫 3D 正词表（皮肤/材质/光/粒子/色板）、平光参考图三种救法、验片四问 |
 | **`references/delivery.md`** | **★ 交付与投喂包**：剥壳硬规矩、图槽铁律（防省图错位/贴错素材）、清单 JSON 格式、出片三关复检（平台无关） |

@@ -503,6 +503,8 @@ cd /d/Hermes && find hermes-agent/skills -type d -name "<技能名>"
 
 ## 安装外部技能（GitHub 来源）
 
+**先分清两种活**：凡哥说「帮我找个 XX 技能**装上**」→ 走下面的安装流程；说「这个开源包里**有什么能搬的**」→ 走 `references/external-skill-pack-harvest.md`（只出采购清单、不改库，等他挑）。
+
 凡哥说「帮我找个 XX 技能装上」「要公认好评最多的，不要随便找一个瞎试」→ 走这五步，全程留痕。
 
 ### 0. 先查合集索引（比逐个搜仓库高效十倍）

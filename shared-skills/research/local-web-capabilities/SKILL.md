@@ -76,6 +76,42 @@ tar -xzf repo.tar.gz      # 解开就是完整仓库，references/scripts/evals 
 - 其它镜像同理：`ghproxy.net`、`ghproxy.com`、`kkgithub.com`、`bgithub.xyz`、`gitclone.com`
 - 代理能通 archive 不等于能通接口：同一镜像下 raw/api 常常仍返回 000/403，**不要因为接口失败就断定整个通道不可用**
 
+**只要几个文件（比如只想拿某个 skill 的 SKILL.md + references/）时，比下 tarball 更轻的路：走 contents API，`Accept` 要 raw**
+
+```bash
+# 1) 先列目录结构，别猜路径
+curl -sL "https://api.github.com/repos/OWNER/REPO/git/trees/main?recursive=1" \
+  | python -c "import sys,json;[print(t['path'],t.get('size','')) for t in json.load(sys.stdin)['tree']]"
+
+# 2) 按路径直接取文件正文
+curl -sL -H "Accept: application/vnd.github.raw" \
+  "https://api.github.com/repos/OWNER/REPO/contents/PATH?ref=main" -o out.md
+```
+
+- **`raw.githubusercontent.com` 返回 000 不代表拿不到内容**——同一个仓库，`api.github.com/.../contents` 可能通。两条都试，别因为一条挂了就说网络不行
+- 不加 `Accept: application/vnd.github.raw` 拿到的是 JSON（base64 包了一层），还得自己解码；加上就是纯正文
+- `git/trees` 列表里 `type=tree` 是目录、`blob` 是文件，带 `size`——**先看 size 再决定下不下**，几千字节的就是单个 md，几百字节的多半是占位
+- `content` 返回单文件有约 1MB 上限；超过或要整仓（含 evals/scripts 一大批）时才改用上面的 tarball 镜像
+
+**第三条路（一个仓库几十个文件时最省事）：jsdelivr 的 gh 通道**——按文件直接拼 URL，不走 GitHub 接口、不消耗匿名配额：
+
+```bash
+https://cdn.jsdelivr.net/gh/OWNER/REPO@main/PATH
+https://fastly.jsdelivr.net/gh/OWNER/REPO@main/PATH     # 备用
+https://gcore.jsdelivr.net/gh/OWNER/REPO@main/PATH      # 备用
+```
+
+- **顺序是 contents API → 撞 403 就换 jsdelivr**。contents API 匿名只有 60 次/小时，批量取二十个文件必定中途开始返 **403**（不是 404、不是网络断）——**看到 403 别重试、别以为没权限，直接换 CDN 把剩下的补完**
+- 文件多时用 Python 循环，每个文件依次试三个 jsdelivr 镜像，任一 200 且长度合理就落盘；中文路径要 `urllib.parse.quote`
+- jsdelivr 只适合 md / 文本 / 小图；整仓打包仍用 tarball 镜像
+- **先把 `git/trees?recursive=1` 的清单存下来当取件表**（这一步通常在 403 之前能成功），后面换通道照单选
+
+### 技能目录（skills-sh）怎么反向定位到 GitHub 仓库
+
+`manage_catalog` 搜出来的 id 形如 `skills-sh/OWNER/REPO/PATH`（或 `skills-sh/OWNER/REPO/SKILLNAME/SUB`）——**斜杠拆开就是 GitHub 的 `OWNER/REPO` 加仓内路径**，可以直接用上面的 API 取原文，不用等安装完成。
+
+装完要验证真的落地：`manage_catalog install` 返回的每行带 `state`，**`not_connected` 就是没装上**（安装卡片被跳过/关了），这时 `skill_view` 一定报 not found。别把 `status: settled` 当成装好了——用 `skill_view` 或 `search_files(target='files')` 到技能目录验证。
+
 ## ⚠️ 实测限制:wigolo search 引擎池(2026-10-07 深度验收)
 
 **现象**:本机直连网络下 `search` 常处 degraded(`engine_pool.degraded=true`,`pool_collapsed`),标称 18 引擎实际只有 bing 响应;中文查询质量差——曾被 `no_lexical_match` 过滤为空,或返回词典/百科等无关结果。
