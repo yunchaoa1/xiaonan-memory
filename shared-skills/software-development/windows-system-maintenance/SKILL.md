@@ -126,6 +126,13 @@ bash 和 powershell 里 `winget` 都 `command not found`（WindowsApps 别名不
 | 下载 | `D:\下载\` |
 | 临时 / 中间产物 | `D:\Temp` |
 
+**装任何新软件前先看它默认落哪：会落 C 盘就改到 D 盘再装**（凡哥 2026-12 定的硬规矩，已写进长期记忆）——别装完再搬。
+
+- **Python 工具**：建独立 venv `D:\Hermes\venvs\<名字>`（用 Hermes 的 python 建：`python -m venv D:/Hermes/venvs/<名>`），再用该 venv 的 `pip install`；别装进 Hermes 主 venv。已有：`venvs\media`、`venvs\cli-anything`。
+- **`cli-hub install <名>`**（CLI-Anything 的包管理器）内部是 `sys.executable -m pip install` → 装进当前 venv，venv 在 D 盘就全在 D 盘。它自己的状态记录在 `%USERPROFILE%\.cli-hub`（约 100 KB JSON，可接受）。
+- **npm 类工具**：本机 npm prefix 还在 C 盘（OpenClaw 带的 portable node）→ 装 npm 包前先 `npm config set prefix` 改到 D 盘，否则会落 C 盘。
+- pip 缓存已在 D 盘（`pip cache dir` → `d:\appdata\cache\pip`），不用动。
+
 ## 文档目录树治理（凡哥说「整理某个文件夹」「太乱了」时走这套）
 
 凡哥 2026-10-30 原话：「把 Documents 这个文件夹里的东西全部整理一遍，把类别分好，设计一套有序的文件夹级别，**以后框架就不要动，就像树一样有规律的增长**」。这类活 = **先诊断 → 再出树 → 他点头 → 才搬**，不许直接 mv。

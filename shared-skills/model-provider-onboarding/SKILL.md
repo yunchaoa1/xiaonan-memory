@@ -321,6 +321,8 @@ H="D:/Hermes/hermes-agent/venv/Scripts/python.exe"   # 工具目录那个 3.14 p
 
 **比值不到 0.5 时别硬推**：速度掉一个数量级、上下文缩水、量化降智三样一起亏。直接给用户两个真选项——换 12 GB 级模型全进显存（快 6 倍），或者加内存条；不要用「再调调参数」拖着他。
 
+**用户会问「C 盘不是拿 100 GB 当内存了吗？」—— pagefile 是硬盘不是内存。** 实测这台机 100 GB 页面文件当时只用了 4.3 GB（峰值 4.65 GB）；NVMe 读写约 5 GB/s，比内存（约 80 GB/s）慢一个数量级，而且 C/D 还是同一块盘，读权重和换页互相抢带宽。**瓶颈永远是物理内存**，别把 pagefile 当解法报给他。
+
 ### 下线本地引擎（用户决定不用了）
 
 按这个顺序收尾，别只删模型留一堆常驻：
@@ -329,6 +331,13 @@ H="D:/Hermes/hermes-agent/venv/Scripts/python.exe"   # 工具目录那个 3.14 p
 2. 删启动项：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\` 下的自启 vbs/bat
 3. 模型文件先留着（重下要一小时，不占资源只占硬盘），**用户明确说删再删**
 4. Hermes 里的 `providers.magnitude` 可以留着（不切就不消耗），或 `hermes config unset providers.magnitude`
+
+**用户说「清掉今天本地部署所有相关文件和应用」→ 按这张清单整拆（实测一遍过）：**
+
+- 先跑它自己的卸载器：`"C:\Users\<user>\AppData\Local\Programs\Magnitude\Uninstall Magnitude.exe" /S`（Electron NSIS 静默卸载）。**跑完桌面版目录、`Magnitude CLI` 目录、开始菜单快捷方式、注册表卸载项会一起消失**——别再去手删这两个目录
+- 手删：`%USERPROFILE%\.magnitude`（约 470 MB）、模型目录（`D:\Magnitude`，约 66 GB；当年用 junction 挪过去的就删 D 盘那个真实目录）、`Startup\magnitude-serve.vbs`
+- Hermes 侧两条一起拆：`hermes config unset "agent.reasoning_overrides.<完整模型id>"` + `hermes config unset providers.magnitude`（`connections connect` 写进去的两条都要清）
+- 收尾核验五样（全过才算干净）：`grep -c magnitude config.yaml` = 0｜`yaml.safe_load` 通过且 `model.default` 仍是 `deepseek-flash`｜全盘 `find -iname '*magnitude*'` 无残留｜注册表 Uninstall 查无｜`psutil` 无 `magnitude*` 进程
 
 完整的装配、代理、目录联接、端点配置与质量抽样见 `references/magnitude-windows.md`。
 

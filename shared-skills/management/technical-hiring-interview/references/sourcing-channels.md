@@ -28,7 +28,7 @@ url: https://www.zhipin.com/web/geek/job?query=<URL编码关键词>&city=<城市
 
 **踩过的坑**：
 1. **批量 4 个 URL 里常有 1-2 个被拦**，`url` 会变成 `https://www.zhipin.com/web/user/`（登录页）→ 属正常，换关键词重试即可，不要判成「抓不到」。
-2. 单次输出常 6 万字符以上，会**落盘**到 `D:\Hermes\cache\spillover\call_*.txt` → 用 `read_file` 分页读或 `execute_code` 解析，**别重复请求同一批 URL**。
+2. 单次输出常 6 万字符以上，会**落盘**到 `D:\Hermes\cache\spillover\call_*.txt` → 用 `read_file` 分页读或 `execute_code` 解析，**别重复请求同一批 URL**。批量 4 条一起回会把上下文灌满——**只扫每条的「岗位名 / 经验 / 学历 / 公司 / 区域」四连块，不读整段 JD**（一条 JD 就上千字）。
 3. 页面里夹着 `kanzhun` / `boss` 字样的水印噪声，解析时按「标题／经验／学历／公司／区域」四连块切，别按行硬取。
 4. 搜索词用**岗位叫法的变体**覆盖：`AI工程师` `大模型` `AIGC` `智能体` `运维` `推理优化` `MLOps` `AI基础设施`（同一批人会被切成不同岗名）。
 
@@ -89,7 +89,7 @@ url: https://www.zhipin.com/web/geek/job?query=<URL编码关键词>&city=<城市
 - **入口**：`www.zhipin.com` 右上「**我要招聘**」。点「我要找工作」会被带到求职端，白走一趟。
 - **三种情况**：① 公司有企业账号 → 扫码，选招聘身份，当天能发岗 ② 没有 → 登录后走企业认证：营业执照 ＋ 本人实名（身份证+刷脸）＋ 在职证明（**法人走法人认证最省事**，省掉在职证明），审核 1-2 个工作日 ③ 个人求职账号 → 登进去默认求职身份，右上要手动切「我要招聘」。
 - **登录后首屏判据**：`/web/chat/job/list` 显示「职位管理」＋「暂无数据」＋ 右上「+ 发布职位」可点 → **企业认证已过，随时能发岗**。看到这一屏就直接给结论，别再问「认证过了吗」。
-- **成本口径**：发岗免费；看简历、主动打招呼有免费额度，聊多了要充点数 —— 具体数字以页面为准，**别瞎报**。
+- **成本口径**：**发布职位要付费（实录：凡哥点发布时说「需要钱，而且还很贵」）**——别按「发岗免费」写方案；不发布也能免费看「推荐牛人」的职位预览推荐（45 人，见第十四节），搜索/最新/全部牛人 要「开放职位」（付费）。看简历、打招呼的免费额度以页面为准，**别瞎报**。
 - **发完先只挂 1 个岗**（多挂分散流量，职位数也有限），每天固定时间看一次投递，别等积压。
 
 ## 七、手别乱伸进他自己开着的浏览器
@@ -99,4 +99,131 @@ url: https://www.zhipin.com/web/geek/job?query=<URL编码关键词>&city=<城市
 - 后台点击的坐标会被二次缩放（4454 → 实际打到 10386），**直接打空**；后台按键（`ctrl+l` 这类）被拒，要 `delivery_mode=foreground` 才生效——那会把他正在用的窗口顶到最前。
 - 结论：**他在自己浏览器里操作时，别抢前台**。改成「**他点一下按钮，小南给现成文案**」——粘进去比替他点更省事，也更安全（发岗属对外发布，最后一下本来该他按）。
 - 真要接管，先说清「会把你窗口顶到最前几十秒」，等他同意再动。
+
+## 八、」显卡渠道 + 大模型部署」复合岗（全国＋海口实查，2026-12）
+
+**凡哥的两条硬门槛**：① 有买英伟达（NVIDIA）显卡的**靠谱渠道**；② 懂**大模型部署**。这不是「运维」，是「算力采购 + 推理部署」。
+
+**搜索词（全国 city=100010000 实测有效）**：
+`显卡` `算力 销售` `算力 运维` `GPU 运维` `算力 交付` `智算中心 运维` `大模型部署` `推理部署`
+（海口另补：`服务器运维` `硬件采购` `IDC` `售前技术支持`）
+
+**结论（两轮实查都成立）**：全国仍然没有一条岗位同时写「显卡渠道 + 大模型部署」——两类人分属两个池子：
+
+| 池子 | 岗位名长什么样 | 人在哪 | 能否看渠道 |
+|---|---|---|---|
+| 渠道/销售 | 大客户销售（AI算力服务器）、GPU算力销售经理、算力销售、显卡AI销售、算力Token销售 | **深圳南山科技园/龙华/宝安**、广州天河、上海徐汇、北京 | 懂货源与报价，**不调模型** |
+| 部署 | GPU集群运维工程师、智算运维、算力中心运营工程师、推理部署/推理优化 | 京深杭沪，全国都有 | 会部署，渠道靠人脉 |
+
+- 「硬件采购」词条在招聘网站全是餐饮/药品/医疗采购，**与 IT 硬件无关，别再搜它**；「服务器运维」是常规运维/机房值守，也捞不到。
+- **最贴近目标画像的一类 = GPU 集群运维**：JD 原文常见「NVIDIA 驱动/CUDA/Fabric Manager/NCCL 部署升级、单机多机性能基线、Prometheus/DCGM 监控、与 IDC 及硬件厂商协作闭环换件、K8s 调度开发运维」→ **既懂部署、又天天跟 IDC/硬件厂商打交道**。代表：知乎（GPU 集群运维，经验不限）、行云集团（大模型运维专家）、米哈游、地平线、新华三（智算中心运维专家）、首都在线、联通数科、九章云极。
+- **判定写法**：渠道当加分项，**能独立把 GPU 集群和模型部署跑起来当门槛**；销售出身就算有渠道也交付不了，不能拿他顶这个岗。
+- **本地池子小就先说结论**：海口两轮看下来没有现成人选；线索只能当「公司名单」（开放传神：AI算力平台+私有化大模型交付，技术支持工程师 JD 提 GPU 分配/推理部署；算力互联；新华三海口）——这些是「公司在招什么」，**不是候选人**。
+- **异地要不要放开，问凡哥**；未登录看不到薪资与简历，能做的到此为止 → 差凡哥扫码登录企业号，再按 `GPU集群 运维` `算力 交付` `算力 销售` 捞简历。
+
+**报告落盘**：`D:\Documents\我的文档\02_团队\招聘\<日期>_运维岗线索.md`（海口）与 `…_全国.md`。
+
+## 九、让凡哥自己登录 BOSS：得另起一个他看得见的 Chrome 窗口
+
+- **托管浏览器是 headless 的，凡哥看不见、扫不了码**：`browser_exec(local=True)` 起的 Chrome 命令行带 `--headless=new`（`Get-CimInstance Win32_Process` 查 `chrome.exe` 能确认），`capture_screenshot` 返回全黑。别把登录页开在它里面让凡哥「扫一下」。
+- **另起一个可见窗口（独立 user-data-dir，不碰他正开着的 Chrome）**：
+  ```powershell
+  powershell.exe -NoProfile -Command "Start-Process 'D:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList '--user-data-dir=D:\Hermes\cache\boss_browser','--no-first-run','--no-default-browser-check','--window-size=1200,900','https://www.zhipin.com/web/user/?ka=header-login'"
+  ```
+  起完核对窗口真出来了：
+  ```powershell
+  powershell.exe -NoProfile -Command "Get-Process chrome -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowTitle} | Select-Object Id,MainWindowTitle"
+  ```
+  标题里带「BOSS直聘注册登录」＝成功（实测）。
+- 未登录的 BOSS 登录页只给「手机号 + 验证码」，**没有二维码入口** → 让凡哥在窗口里自己登，小南不碰密码与验证码。
+- 登录态 cookie 落在该 user-data-dir 的 `Default\Network\Cookies`（Chrome v24 库，加密明文前 32 字节是 SHA256(host) 前缀要剥掉；Chrome 运行时文件被锁，得先 `CloseMainWindow` 才复制得出来）。**别走 cookie 路线**：解出 wt2/zp_at 喂给 scrapling 的 `cookies` 参数，请求照样被 302 打回 `/web/user/?ka=bticket` → 直接用已登录窗口本身（下节 CDP）。
+
+## 十、登录之后：先过「发布职位」这道门，再用 CDP 读页面
+
+**登录成功 ≠ 能搜人。** 账号登进去（右上出现姓名、左侧有职位管理/推荐牛人/搜索）后，`/web/chat/search`（人才库）是空状态，iframe 里写着「**发布职位后才能查看牛人哦，快去发布职位吧！**」——企业号名下至少挂着 1 个在招职位，才看得到简历/推荐牛人。
+
+### 10.1 发布职位（对外动作，最后一下归凡哥）
+
+- 点空状态里的「发布职位」→ `/web/chat/job/edit?encryptId=0`，表单在 iframe `/web/frame/job/edit` 里：职位名称、职位描述（5000 字上限）、职位类型、经验、学历、薪资范围、工作地址、勾《招聘行为管理规范》、发布。
+- **公司主体自动带出账号绑定的那家**（实测显示「海南天南传媒有限公司」）——要换抬头先问凡哥，别自己改。
+- 小南先把岗位稿写好（职位名称/职责/要求/经验学历薪资/城市）落到 `outbox/draft_岗位_<岗名>_v1.txt` 让他核；**发布由他点**。
+- 岗位文案要照他给的硬门槛写（例：① 英伟达显卡靠谱渠道 ② 大模型部署），别写成通用运维。
+
+### 10.2 用 CDP 读已登录窗口（实测可行，node 24 自带 WebSocket）
+
+1. 关掉登录窗口后，用**同一个 user-data-dir** 重开并加调试口：
+   ```powershell
+   Start-Process 'D:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList '--user-data-dir=D:\Hermes\cache\boss_browser','--remote-debugging-port=9222','--remote-allow-origins=*','--no-first-run','https://www.zhipin.com/web/chat/job/list'
+   ```
+   验证：`curl -s http://127.0.0.1:9222/json` 要能看到带 `webSocketDebuggerUrl` 的 page target。
+2. 写两个小脚本（放 `D:\Hermes\cache\scratch\`）：
+   - `cdpeval.mjs`：连 WS → `Runtime.evaluate {expression, returnByValue:true, awaitPromise:true}` 打印结果；`--nav <url>` 走 `Page.navigate` + 等 6 秒。
+   - `cdpshot.mjs`：`Page.captureScreenshot` 存 png → 再用 vision 看图判断当前是哪一屏（空状态 / 登录页 / 表单）。
+3. **招聘端页面内容在 iframe 里**：`document.body.innerText` 只有导航壳子（职位管理｜推荐牛人｜搜索…）。真内容在 `document.querySelectorAll('iframe')[0].contentDocument`（同源可直接读）：先打印每个 iframe 的 `src` 认屏（`/web/frame/search/?…`、`/web/frame/job/edit?…`），再进 `contentDocument` 取文字/点按钮（找按钮也要在 iframe document 里找：`Array.from(d.querySelectorAll('*')).find(e=>e.children.length===0 && e.innerText.trim()==='发布职位')`）。
+4. 登录后的「推荐牛人 / 搜索」全部受 10.1 那道门拦着——没发职位前，任何搜索入口都是空状态页，别反复换关键词试。
+
+### 10.3 填发布表单（CDP，实测一遍过）
+
+进入 `/web/chat/job/edit?encryptId=0` 后常先弹「温馨提示：检测到您有未发布的职位，是否继续上次的编辑」（**顶层 document** 里，点按钮要在顶层找）。**点「继续编辑」会重载表单、把已填的值清空** → 先处理弹窗，再开始填。
+
+- 长脚本别在 bash 命令行里转义：给 `cdpeval.mjs` 加一条 `@文件路径` 读入 JS（`args[0].startsWith('@')` → `fs.readFileSync`）；在 async IIFE 里 `await sleep(500)` 等 Vue 渲染，靠 `Runtime.evaluate {awaitPromise:true}` 等它跑完。
+- 写 input/textarea 用**该 iframe 自己的 window** 取原生 setter 再派发 input+change：
+  `const w = d.defaultView; Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype,'value').set.call(el, v); el.dispatchEvent(new w.Event('input',{bubbles:true}))`（用顶层 window 的 Event/原型对 iframe 内 Vue 不生效）。
+- **职位类型不是 ui-select**：`input[name=jobCategory]` 是 readonly，click 后在**顶层 document** 弹出「请选择职类」（不在 iframe 里）——先点右栏「运维/技术支持」，再点展开出来的「运维工程师」；弹窗关掉用 `.boss-popup__close`。选完 iframe 里 input 值变成「运维工程师」。
+- 经验／学历／薪资是 iframe 内 `.ui-select` 自定义组件：找 `innerText` 含占位名的 `.ui-select` → 派发 click 到 `.ui-select-selection` → 等 500ms → 在同组件 `.ui-select-item`（`offsetParent!==null`）里按文本点（「3-5年」「大专」「7k」）。
+- **最低月薪选完页面才会多出「最高月薪」和「12个月」两个 select**（默认 8k／12个月），再选最高月薪（如 10k）。
+- 工作地址（`placeholder=选择工作地点`）重载后会变空，直接 setter 填「海口龙华区国贸中心32A」即可，无联想下拉校验。
+- 「已阅读并遵守《招聘行为管理规范》」**不是 checkbox**（`input[type=checkbox]` 数为 0），别去找勾选框。
+- 填完逐项回读 input.value＋textarea.value.length＋截图过一遍，再让凡哥到窗口里核对并点「发布」。
+
+公司抬头：凡哥可在自己账号里切换企业主体（**切完登录态会掉，要让他重扫码一次**）；换后「公司」一栏自动显示新主体（实测「海南诺境科创有限公司·人工智能·诺境科创（海南）有限公司」）。小南这边不要试图改公司栏。
+
+## 十一、登录后读薪资：数字是加密字体
+
+`span.job-salary` 的 `textContent` 里数字是 PUA 私有区字符（U+E031–U+E03A），`innerText` 只显示「-K」——**不是字段缺失，是字体映射**（`font-family: kanzhun-mix, kanzhun-Regular`）。
+
+解码步骤：
+1. 收集本页薪资 span 里 `codePointAt(0) > 0xE000` 的码位（实测 e031–e03a 十个）。
+2. 页面注入 `position:fixed` 浮层：`font-family:kanzhun-mix,kanzhun-Regular;font-size:44px`，逐行输出「小字编号 e030…e03b + 对应字符」。
+3. `Page.captureScreenshot` → 本地裁图放大 → vision 读「编号→数字」。实测映射：e031=0、e032=1 … e03a=9；e030 / e03b 是缺字框。
+4. 用这张表把整页 `textContent` 解成明文（如 `7-9K`、`4-5K·14薪`）。
+
+坑：
+- 映射按页面版本/会话可能重排——**每轮先解一次再用**，别把 map 写死。
+- 招聘者身份登录后访问 `/web/geek/job?…` 会被重定向到 `/web/chat/recommend`；改用 `/web/geek/jobs?query=…&city=…`（带 `_security_check`）能正常出列表与薪资。
+
+## 十二、发布页换不了公司主体
+
+`发布职位` 表单的「公司」一栏由账号企业认证主体自动带出（实测「海南天南传媒有限公司」），iframe 全文里搜不到「更换／切换／关联／变更」任何入口。要换抬头只有两条路：① 用目标公司营业执照另走企业认证（营业执照＋法人实名，审核 1-2 工作日）；② 先用现主体发，面谈时说明实际用工主体。**先把这个限制告诉凡哥，再让他二选一。**
+
+## 十三、三线 vs 一线「算力/GPU 运维」薪资基线（登录后实抓）
+
+三线及以下：
+- 昆明 智算GPU运维 6-8K（3-5年/本科）／昆明 AI算力运维 6-10K（3-5年/本科）
+- 克拉玛依 6-7K（3-5年/大专）／连云港 6-7K（经验不限）／景德镇 4-8K（1-3年/本科）
+- 中卫 GPU服务器运维 8-12K（1-3年/大专）／庆阳 8-12K（1-3年/大专）
+- 贺州 智算运维 10-15K（1-3年/大专）／哈尔滨 GPU运维 10-13K·13薪（3-5年/本科）
+- 无锡 7-9K（1-3年/大专）／杭州 智算运维 10-14K（3-5年/大专）／福州 智算中心运维经理 12-20K（5-10年）
+
+一线对照：北京知乎 GPU集群运维 25-35K·15薪（经验不限/本科）、上海腾讯 35-65K、上海AI创新中心 25-45K、深圳行云科技 25-45K、深圳纳智云 25-50K·14薪、厦门网宿 14-25K。
+
+口径：**三线主力 6-12K**（1-3年/大专 6-8K，3-5年/本科 8-12K）。带「显卡渠道」的没有市场价——全国没有一条岗位这么写。**别建议 10-15K**：凡哥听完直接说「工资 10-15K 我觉得太高了」→ 三线开 **7-10K**＋大专＋3-5 年（比普通运维岗高一档、不到天花板那批），遇带渠道的再单独往上谈。
+
+## 十四、不付费能看的：推荐牛人「职位预览推荐」＋ 借会员代发
+
+**付费墙**：草稿填完点「发布」时 BOSS 要收费（凡哥原话「发布需要钱，而且还很贵，我不想花这个钱」）。**别劝他付**——先看免费的。
+
+**免费池 = `/web/chat/recommend`「推荐牛人」**：账号里挂着草稿职位时，首页按这份草稿推人（标题下写「职位预览推荐牛人 / 牛人无法看到当前职位，请开放职位」）。
+- 列表在 iframe `/web/frame/recommend/?jobid=null…` 里；每张卡 `.card-item` 的 innerText 行序：期望薪资（如 `5-7K`／`面议`）→ 姓名 → 活跃度 → 年限 学历 → 期望 → 优势 → 现公司 岗位 → 学校 专业 学历 → 打招呼。
+- 首屏 15 张；在 iframe 里循环 `w.scrollTo(0, d.body.scrollHeight)`（每次等 2.5s，2-3 次）加载到 **45 张封顶**，数量不再涨就是到底。
+- 「最新」「全部牛人」tab 都要「开放职位」；`/web/chat/search` 仍是空状态 → 不付费能用的只有这 45 张推荐，**别反复换关键词试搜索**。
+- 提取：`cdpeval.mjs` 在 iframe 里 `Array.from(d.querySelectorAll('.card-item')).map(c=>c.innerText.split('\n').map(s=>s.trim()).filter(Boolean))` 存 JSON → Python 按关键词（GPU/显卡/大模型/算力/集群/服务器/IDC/机房/硬件/Linux）过一遍分档。
+- 2026-12 实看（海口）：45 人清一色本地普通运维（网络/机房值班/桌面/系统），**0 人提 GPU、显卡、大模型、算力、集群**；最贴近的只有 IDC 硬件底子（曙光/浪潮/华为服务器换件＋大型 IDC 6 年）与机房电气值班。结论照实说：这个池子里找不到复合人。
+
+**付费门走不通 → 借会员**：集团里有人有 BOSS 会员（本例陈宁总）→ 凡哥会说「把职位需求发给陈宁总，你先给我看看怎么说」。
+- **稿子只写两样：一句请求＋一份能直接挂上 BOSS 的岗位内容**（职位名称／工作地点／经验要求／学历要求／薪资范围／岗位职责 4 条／任职要求 4 条）。**不要写怎么操作**：不写「复制就能用」「用您账号发一下」「发布后把简历转给我们」这类指导——「其他的人家是专业的，不要教人家做事」（凡哥原话）。也别在开头铺「我们号没会员、发布要收费」那段背景，一句话把请求带出来就够。
+- 最终采用的版本（v3）开头只有一句：「陈总，我们技术部要招一个算力运维工程师，岗位内容在下面，麻烦您帮我们看看有没有合适的人。」
+- 稿子写 `outbox/draft_<对象>_借BOSS会员发职位_v<n>.txt`；**改稿按 v2、v3 递增，别覆写**——凡哥会逐版批注（v1→v2 删背景说只讲需求，v2→v3 换成 BOSS 可发的岗位内容），照他说的删、照他说的补。
+- 他说「发」才发：读同一文件 + 回读 diff（发送铁律）。**文件结尾带一个换行会被飞书回读吃掉** → `send_reviewed.py` 报「DIFF 1 字」；核对 `draft.rstrip('\n') == 回读` 一致即可，别重发。
+
 

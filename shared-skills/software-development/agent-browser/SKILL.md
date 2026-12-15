@@ -238,6 +238,28 @@ agent-browser doctor --json              # 结构化输出
 
 **规则**：两个都能用时**优先 `browser_exec`**（截图自动进视野，省一轮）；它挂掉、或需要登录态/复杂链式操作时**用 `agent-browser`**。2026-10-11 实测：`browser_exec` 的 daemon 挂了（`DevToolsActivePort not found`），正是靠 agent-browser 顶上的。
 
+## 需要真人扫码登录的站：headed Chrome ＋ CDP 接管
+
+托管浏览器（`browser_exec(local=True)`）起的 Chrome 带 `--headless=new`，用户屏幕上**看不到窗口、也扫不了码**。要让他本人登录时：
+
+1. **起一个可见的 Chrome，用独立 user-data-dir（不碰他正开着的窗口）**：
+   ```powershell
+   powershell.exe -NoProfile -Command "Start-Process 'D:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList '--user-data-dir=D:\Hermes\cache\<站>_browser','--no-first-run','--window-size=1200,900','<登录页 URL>'"
+   ```
+   核对窗口真出来了：`powershell.exe -NoProfile -Command "Get-Process chrome | Where-Object {$_.MainWindowTitle} | Select Id,MainWindowTitle"`。
+2. **登录由他自己做**（手机号+验证码、扫码都行）——不碰密码/验证码。登完把窗口关掉（`CloseMainWindow()`，让 cookie 落盘）。
+3. **用同一个 user-data-dir 加调试口重开，直接接管**：
+   ```powershell
+   Start-Process '...\chrome.exe' -ArgumentList '--user-data-dir=D:\Hermes\cache\<站>_browser','--remote-debugging-port=9222','--remote-allow-origins=*','--no-first-run','<目标页>'
+   ```
+   验证：`curl -s http://127.0.0.1:9222/json` 能看到带 `webSocketDebuggerUrl` 的 page target。
+   - 现成 CLI：`agent-browser --cdp 9222 snapshot -i`。
+   - 或 node 24（自带 global WebSocket）直连写小脚本：`Runtime.evaluate {expression, returnByValue:true, awaitPromise:true}`；`Page.captureScreenshot` 存 png 再用 vision 判断当前是哪一屏。
+4. **别把 cookie 抠出来喂别的抓取器**（scrapling 等）：加密库能解（v20：DPAPI 取 key → AESGCM；Chrome DB v24 还要剥掉明前的 32 字节 SHA256(host) 前缀），但拿去请求往往被 302 打回登录页 → 直接用已登录窗口本身。
+5. **登录后页面主体在 iframe 里很常见**：`document.body.innerText` 只剩导航壳子 → 先打印每个 iframe 的 `src` 认屏，再进 `iframe.contentDocument`（同源可直接读）取文字、找按钮。
+
+**页面文字里数字变成乱码/空白（如只看到 `-K`）＝加密字体，不是字段缺失**：字符是 PUA 码位（U+E0xx）。做法：把该码位段用页面原字体渲成一个 `position:fixed` 浮层（逐行「编号 + 字符」）→ 截图 → vision 读「编号→数字」映射 → JS 里 `Array.from(text).map(c=>map[c.codePointAt(0)]??c).join('')` 批量解码。同一版本页面内映射固定，换页可能重排，**每轮先解一次**。
+
 ## Common Pitfalls
 
 1. **非 PTY 执行** → `stdin is not a tty`，exit 1。必须 `pty=true`。
@@ -251,6 +273,7 @@ agent-browser doctor --json              # 结构化输出
 9. **headless 拿不到内容**（如抖音正文）→ 该站要登录态：加 `--profile Default` 或 `--headed`。
 10. **没收工** → 留下 daemon 和一堆 Chrome 进程。养成 `close --all`。
 11. **跨域 iframe 快照为空** → 跨域 iframe 会被静默跳过；`frame @e3` 显式切进去，或退回 `eval`。
+12. **页面“看起来是空的”不等于没数据** → 勾选框是标签（`<checkbox done="true">`）、薪资/数字可能是 PUA 加密字体、正文可能在 iframe 或内嵌表格里。下「空/没填」这种否定结论前，先看原始 DOM 属性或资源。
 
 ## Verification Checklist
 

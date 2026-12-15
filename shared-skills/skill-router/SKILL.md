@@ -220,6 +220,7 @@ description: 技能总调度——凡哥提提示词、分镜、运镜、景别�
 | 写剧本 / 改剧本 / 去AI味 / 剧本看不懂 / 小说转剧本 / 剧本精修 | **write-screenplay**（v4.1 编导一体：四大死刑砍AI腔、观众先看懂、可拍性写法、`scripts/script_lint.py` 机器查、新观众测试拿分） |
 | 网站复刻 | website-cloning + sparkart-clone |
 | 更新ComfyUI | comfyui-update + comfyui |
+| 倪海厦 / 倪师 / 中医 / 经方 / 六经辨证 / 伤寒论 / 金匮 / 命理 | **nihaixia**（knowledge-management/nihaixia；**回答前先跑 `scripts/nishi_retrieve.py "用户原问题"`** 取讲义·方剂·医案，再按倪师口径答；⚠️ 它是知识库不是医生，命理那半是玄学） |
 | 总控台 / 进度 | project-dashboard + dashboard-tree + dual-agent-memory-sync |
 | 歌词 / Suno | songwriting-and-ai-music |
 | 视频学习 / 分析视频 / **镜头怎么剪的 / 剪辑节奏 / 切了几个镜头 / 分镜还原** | video-learning + video-analysis（**先跑 PySceneDetect 镜头检测**：纯 CPU·0 显存，42MB 视频 14.4 秒出 50 个镜头，2026-10-11 装） |

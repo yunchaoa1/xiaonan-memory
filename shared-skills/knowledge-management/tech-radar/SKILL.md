@@ -31,6 +31,8 @@ description: 凡哥干活时该想起哪个工具：学过的项目索引与到�
 | **问"怎么让 AI 变强 / 改了没效果 / 要不要改提示词"** | **Harness² 方法**（google-research/harness2）：不改模型，提**两个改法**（一个治通用毛病、一个治专业毛病）→ **都真跑** → 比"行为有没有变好" → 留好的、写经验库。不需要标准答案 | 装不了（要 Linux+Python3.12+uv+付费 API，token 四倍），**方法照用**。数据：64.2→75.7 |
 | **小南抓网页太慢 / 要批量抓普通站点** | **Obscura**（★3.03 万，Rust，Apache-2.0）**已装**：`D:\Hermes\bin\obscura\obscura.exe`（v0.2.6 stealth 版，无依赖不需要 Chrome/Node） | **2026-11-04 实测**：example.com **0.9 秒**、百度 ✅；**抖音 ❌ 验证码中间页**、知乎 ⚠️只拿到壳、Cloudflare 测试站 ❌ 超时。**结论：替代 Lightpanda（快抓普通站），替代不了 Camoufox（反爬站）**。用法：`obscura.exe fetch <url> --dump text/markdown/html --wait-until networkidle0 --proxy <代理>` |
 
+| **让 AI 直接操作桌面软件（Blender/GIMP/OBS/LibreOffice/FreeCAD…）/ 「不用鼠标能不能自动化」** | **CLI-Anything**（港大 HKUDS，★7.3 万，Apache-2.0）：给 79 个开源软件各配一套命令行（blender、gimp、inkscape、krita、kdenlive、shotcut、obs-studio、audacity、libreoffice、zotero、calibre、freecad、qgis、godot、zoom…）。**已装 cli-hub** → `D:\Hermes\venvs\cli-anything\Scripts\cli-hub.exe`（`list`/`search <词>`/`info <名>`/`install <名>`）；已装 `mermaid` 试跑（`cli-anything-mermaid`：project new → diagram set --text → export render x.svg） | 走命令不走屏幕像素（computer use 的替代路线）。前提：软件本身要装、闭源无接口的不行；79 个厚薄悬殊（4~292 个命令） |
+
 ## 二、✅ 已经落地的（直接给路径，别重新研究）
 
 | 凡哥要干的事 | 东西在哪 |

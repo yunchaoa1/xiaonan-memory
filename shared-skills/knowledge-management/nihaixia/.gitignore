@@ -1,0 +1,13 @@
+*.bak.*
+_sync_bak_*/
+__pycache__/
+*.pyc
+_sync_bak_*/
+.git_abort_*/
+.snapshots/
+
+# local handoff, not for repo
+HANDOFF.md
+
+# 评测执行产物（可随时重跑生成）
+runs/
