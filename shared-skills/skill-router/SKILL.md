@@ -222,6 +222,7 @@ description: 技能总调度——凡哥提提示词、分镜、运镜、景别�
 | 更新ComfyUI | comfyui-update + comfyui |
 | 倪海厦 / 倪师 / 中医 / 经方 / 六经辨证 / 伤寒论 / 金匮 / 命理 | **nihaixia**（knowledge-management/nihaixia；**回答前先跑 `scripts/nishi_retrieve.py "用户原问题"`** 取讲义·方剂·医案，再按倪师口径答；⚠️ 它是知识库不是医生，命理那半是玄学） |
 | 总控台 / 进度 | project-dashboard + dashboard-tree + dual-agent-memory-sync |
+| 微信 / 我的微信 / 微信找不到你 / 给我微信发条消息 / 企微 / 企业微信 | **wecom-cli**（**个人微信 ≠ 企业微信**：个人微信走 Hermes `weixin` 插件 → `references/personal-weixin-channel.md`，send 报 session not ready → 跑 `D:/Hermes/scripts/weixin_qr_relogin.py` 出码给凡哥扫；企业微信用 wecom-cli CLI） |
 | 歌词 / Suno | songwriting-and-ai-music |
 | 视频学习 / 分析视频 / **镜头怎么剪的 / 剪辑节奏 / 切了几个镜头 / 分镜还原** | video-learning + video-analysis（**先跑 PySceneDetect 镜头检测**：纯 CPU·0 显存，42MB 视频 14.4 秒出 50 个镜头，2026-10-11 装） |
 
