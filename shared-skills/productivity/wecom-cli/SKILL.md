@@ -6,7 +6,7 @@ author: 小南
 license: internal
 metadata:
   hermes:
-    tags: [企业微信, wecom, cli, 消息, 待办, 日程, 信息同步]
+    tags: [企业微信, wecom, cli, 消息, 待办, 日程, 信息同步, 微信, weixin, iLink]
     related_skills: [windows-system-maintenance]
 ---
 
@@ -22,7 +22,7 @@ metadata:
 
 | 凡哥说的 | 指的是 | 走哪 |
 |---|---|---|
-| 「微信」「我的微信」「微信里找不到你了」「给我微信发句话」 | **个人微信** — Hermes 自带 `weixin` 平台插件（腾讯 iLink Bot，账号 `31e3054b4114@im.bot`） | **不是本技能** → `references/personal-weixin-channel.md` |
+| 「微信」「我的微信」「微信里找不到你了」「给我微信发句话」 | **个人微信** — Hermes 自带 `weixin` 平台插件（腾讯 iLink Bot，账号形如 `<hash>@im.bot`，**每次重扫会换**） | **不是本技能** → `references/personal-weixin-channel.md`（含扫码重配流程 + 脚本 `scripts/weixin_qr_relogin.py`、`scripts/weixin_restart_and_send.py`） |
 | 「企业微信 / 企微 / wecom / 用企业微信通知我 / 信息同步」 | 企业微信 — 机器人「谢泽凡的机器人」 | 本技能（wecom-cli） |
 
 判据：**他说「微信」而没带「企业」二字 → 默认个人微信**。不确定先问一句「个人微信还是企业微信？」，别直接拿 wecom-cli 发 —— 发错平台他会当场纠正。
