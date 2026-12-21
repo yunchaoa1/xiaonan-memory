@@ -534,7 +534,12 @@ cd /d/Hermes && find hermes-agent/skills -type d -name "<技能名>"
 - 目录：`D:\Hermes\skills\<类别>\<name>\`（按领域归类，别都丢根级）
 - **frontmatter 的 description 必须补中文触发**（"凡哥说 XX 时加载"），否则中文语境下不触发
 - SKILL.md 尾部追加 **「本机环境适配」** 章节：原版假设 → 本机执行方式（python 命令名、缺的依赖、可替代的服务、输出路径规范、实测过的坑）
+- **外部技能的 description 多是原作者写的几百字长文** → 装完必截到 **≤60 字符**并保留触发词（Hermes 规范上限 60；几百字会撑大每次会话的技能索引）。这是唯一该改的上游文本。
+- **SKILL.md 很大（>20KB）先找它有没有自带检索脚本**（`scripts/*retrieve*.py` 之类）：有就**先跑脚本拿片段**（`python scripts/xxx_retrieve.py "问题"`），别 skill_view 整读十几万字的 SKILL.md —— 读一次就吃满上下文；skill-router 路由行里写明"回答前先跑脚本"。
+- 拉文件：`curl` 落盘后先 `ls -la` 确认文件真在（失败可能不报错）；整仓要就 `git clone --depth 1`（121MB 的仓库浅克隆只有 ~23MB），装完删 `.git`。
 - 装完跑 `python D:\Hermes\skills\software-development\skill-library-maintenance\scripts\health_check.py` 确认 YAML 完好 / 无悬空引用 / 无重复
+- **装完先实跑一次它自带的东西，再报「装好了」**（检索脚本 / 机检 / 单测）—— 文件在 ≠ 能用。例：`nihaixia` 跑 `python scripts/nishi_retrieve.py "失眠怎么办"` 出六块结构化结果才算过；改过 frontmatter description 后用 `yaml.safe_load` 验一遍（原 description 常是超长单行，`re.sub` 替那一行最稳）
+- **「这个可以用吗」的标准答法**（凡哥丢来一个视频/链接这么问时）：① 是什么（开源？谁做的？）② 核过的真实数据（stars / forks / pushed_at / **license**）③ 怎么用（装进技能库 / 自带 App / 官网地址）④ 三条边界（无 license → 自用行商用不行；知识库 ≠ 专业判断；玄学娱乐部分别当决策依据）→ 末尾才问「要不要装」。别因为「看着实用」就背书。
 
 ### 4. 记：总控台留痕
 - `DASHBOARD.md` 技能索引表加一行（类别 / 技能名 / 触发词），并在技能体系段落写清**出处 + 星数 + 本机适配要点**

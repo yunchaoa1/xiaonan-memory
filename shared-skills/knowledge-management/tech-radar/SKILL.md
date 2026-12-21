@@ -32,6 +32,7 @@ description: 凡哥干活时该想起哪个工具：学过的项目索引与到�
 | **小南抓网页太慢 / 要批量抓普通站点** | **Obscura**（★3.03 万，Rust，Apache-2.0）**已装**：`D:\Hermes\bin\obscura\obscura.exe`（v0.2.6 stealth 版，无依赖不需要 Chrome/Node） | **2026-11-04 实测**：example.com **0.9 秒**、百度 ✅；**抖音 ❌ 验证码中间页**、知乎 ⚠️只拿到壳、Cloudflare 测试站 ❌ 超时。**结论：替代 Lightpanda（快抓普通站），替代不了 Camoufox（反爬站）**。用法：`obscura.exe fetch <url> --dump text/markdown/html --wait-until networkidle0 --proxy <代理>` |
 
 | **让 AI 直接操作桌面软件（Blender/GIMP/OBS/LibreOffice/FreeCAD…）/ 「不用鼠标能不能自动化」** | **CLI-Anything**（港大 HKUDS，★7.3 万，Apache-2.0）：给 79 个开源软件各配一套命令行（blender、gimp、inkscape、krita、kdenlive、shotcut、obs-studio、audacity、libreoffice、zotero、calibre、freecad、qgis、godot、zoom…）。**已装 cli-hub** → `D:\Hermes\venvs\cli-anything\Scripts\cli-hub.exe`（`list`/`search <词>`/`info <名>`/`install <名>`）；已装 `mermaid` 试跑（`cli-anything-mermaid`：project new → diagram set --text → export render x.svg） | 走命令不走屏幕像素（computer use 的替代路线）。前提：软件本身要装、闭源无接口的不行；79 个厚薄悬殊（4~292 个命令） |
+| **企业微信 / 企微 / 要跟凡哥「信息同步」/ 让企业微信通知他** | **wecom-cli**（企业微信官方开放平台 CLI，WeComTeam，npm `@wecom/cli`）**已装并扫码授权**（`D:\Hermes\node-tools\wecom\node_modules\.bin\wecom-cli`，机器人「谢泽凡的机器人」）：待办/日程/文档/会议/邮件全通 + **机器人主动给凡哥发消息**（`message aibot send`，已验证）。❌ 聊天记录读不了（853006，只对 ≤10 人企业开放）、通讯录欠授权（850002）、没有收消息接口 | 凡哥说「企业微信」→ 先加载 `wecom-cli` 技能 |
 
 ## 二、✅ 已经落地的（直接给路径，别重新研究）
 

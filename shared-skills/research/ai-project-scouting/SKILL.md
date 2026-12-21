@@ -29,6 +29,8 @@ metadata:
 标题 / 口播稿 / `#标签` 常直接带项目名。抖音用 `content-ingestion` 的 `dy_page.py`，
 **真信息在 `.txt` 中段**（开头全是页脚与备案号，别看前 400 字就下结论）。
 
+**凡哥发来的链接是 `douyin.com/user/self?...&modal_id=<视频id>&showTab=like` 这种**：`user/self` 是他自己的登录态主页、`showTab=like` 是「他的喜欢列表」，**`modal_id` 才是那条视频**。这种 URL 内置 web_search 抽不了（报 search-only backend）→ 用 `browser_exec(local=True)`（本机已登录）打开 `https://www.douyin.com/video/<modal_id>`，读标题 / 作者 / 点赞·收藏 / 发布时间，再拿这些词去搜仓库真身（例：标题里的「倪海厦AI智能体」→ 搜到 `jangviktor-web/nihaixia`）。
+
 **⭐ 长视频先看「章节要点」，别急着转写（2026-11-18 实测）**：抖音对超过约 10 分钟的视频，
 页面里会自带 **`章节要点：共 N 个`** —— 每个章节的时间点 + 一句摘要，**等于免费拿到全文结构**。
 

@@ -14,7 +14,7 @@ metadata:
 
 ## 触发
 
-凡哥说 **「上班了」「拉飞书新消息」「我要和你信息同步」** → 立刻跑本流程。别人说这句不触发。
+凡哥说 **「上班了」「拉飞书新消息」「拉去飞书最新内容」「我要和你信息同步」** → 立刻跑本流程。别人说这句不触发。
 他上班时间不固定，**所以不用 cron 定时**，纯口令触发。
 
 ## ★ 全会话同步（默认走接口，不靠截图）
@@ -43,7 +43,9 @@ lark-cli im +chat-messages-list --as user --chat-id <chat_id> \
 
 **读得到 / 读不到（报给他时必须说清，别承诺「全部」）**
 - 读得到：他在的群与私聊里的文字消息、@ 关系、撤回标记、文件消息与大小。
-- 读不到：他不在的群；已撤回的消息；图片里的字（要下载再认字）；语音（要先转写）；附件正文（要下载）；别人发的飞书文档链接正文（要单独抓那篇）。
+- 读不到：他不在的群；已撤回的消息（`content` 会显示 `[Invalid text JSON]`：用 `lark-cli im +messages-mget --message-ids <om_…> --as user` 看 `deleted` 字段，`deleted: true` 就是撤回了；别猜原文、别写进汇总）；语音（要先转写）；附件正文（要下载）；别人发的飞书文档链接正文（要单独抓那篇）。
+- **图片消息要下载下来认字**：拿 `message_id` 和 `media.image_key` 跑
+  `lark-cli im +messages-resources-download --message-id <om_…> --file-key <image_key> --type image --output <name>`（`--type` 必填，不填报 required flag），落成 .jpg 再用 vision 读。领导发来的截图（简历、报价、页面）往往是事情本体，不下载等于没看到。
 - **日报不在聊天里** → 走汇报接口（见「自动读取」节），别在群里找。
 
 **第三步：用脚本跑增量，不要每次手搓命令**
@@ -52,11 +54,13 @@ python D:/Hermes/scripts/feishu_sync_all.py              # 增量：水位线 st
 python D:/Hermes/scripts/feishu_sync_all.py --days 7     # 回填窗口
 python D:/Hermes/scripts/feishu_sync_all.py --digest     # 不联网，只按时间倒序列出"别人发给我的"
 ```
-落盘 `D:/Hermes/cache/feishu_sync/messages.jsonl`，每条带 `direction`（out/in）、`approval`（已同意／已拒绝／待审批）、`media`（image_key／file_name／duration）。
+落盘 `D:/Hermes/cache/feishu_sync/messages.jsonl`，每条带 `direction`（out/in）、`approval`（卡片快照：`已同意（卡片）`／`已拒绝（卡片）`／`待审批（卡片快照）`）、`media`（image_key／file_name／duration）。
+**脚本跑完会顺带拉一遍禅道进度**（`D:\Hermes\scripts\zentao_sync.py`，落 `D:\Hermes\cache\zentao\latest.json`，变化追 `changes.jsonl`）——凡哥说「拉飞书最新内容」时要报两块：飞书新增 ＋ 禅道进度（哪个迭代、几项开发/测试完成、谁还差、期限）。脚本输出末尾那段「禅道同步 … 变化 N 条」直接拿来用。禅道 API 偶发 SSLEOF 超时，脚本带重试。
+**脚本报「本次新增 0」不等于没新东西**：cron 17:00 也会跑同一个脚本，水位线已经往前走过了——要报「上次汇报之后的新增」，在 messages.jsonl 里按 `create_time` 大于上次汇报时间自己筛一遍（先 `date` 定现在几点），再逐条报。
 
 **报之前必看的两个字段（名字不算数）**
 1. **发送人 `sender`**：会话名是「这个框属于谁」，不是「这句话是谁说的」。只把 `direction=in` 的进「别人找你的事」清单——凡哥自己发出去的话被他看到当成了对方汇报，就是错在这里。
-2. **状态字段**：审批/申请卡片里的「待你审批」是**当时快照**，不是现状。要报「还没批」之前，先去审批中心查当前状态；卡上已有「已同意」字样就直接当已批处理。
+2. **状态字段**：审批/申请卡片里的「待你审批」是**当时快照**，不是现状。`messages.jsonl` 里的 `approval` 字段也是解析卡片那一刻写的，之后人批了它不会自己变。要报「还没批」之前必须现查：`lark-cli approval tasks query --params '{"topic":"2"}' --as user`（已办）按发起人+事项找 `instance_code` → `lark-cli approval instances get --params '{"instance_code":"<…>"}' --as user` 看 `data.status`（`APPROVED`＝已过）；查不到就写「当前状态没查到」，别把卡片文字当结论。卡上已有「已同意」字样可直接当已批。
 
 **隐私**：私聊内容只存本机、不往任何群或第三方转；汇总里只报「谁、什么事、要不要他动」。
 
@@ -163,6 +167,10 @@ lark-cli api POST /open-apis/report/v1/tasks/query --as user \
 ~~飞书开放平台自建应用 + `im:chat:readonly` + `im:message:readonly` + 把应用加进两个群 → 拉全部群消息~~
 
 这条对**群消息**有效，对**日报无效**（日报不在群里）。日报走上面的汇报接口。
+
+## 企业微信（公司迁过去以后）
+
+公司 OA 要从飞书迁企业微信。企业微信**没有**飞书那种「读某人所在全部群聊/私聊」的普通接口，唯一官方通道是「会话内容存档」（付费、按席位、只留 5 天、需管理员开）。开通步骤 + 官方文档编号 + 能读/不能读的边界 + 技术接口，全在 `references/wecom-chat-archive.md`——凡哥问「企业微信的消息你能不能读/怎么开通」先读这个，别自己猜。
 
 ## 验收标准
 

@@ -146,6 +146,11 @@ curl -s --noproxy "*" -H "x-instance-token: <token>" "http://127.0.0.1:<port>/co
 
 ## 坑
 
+- **桌面路径别写死 `C:\Users\<user>\Desktop`**：这台机器的桌面被重定向了（实测 `D:\admin桌面`），
+  硬编码路径下 `WScript.Shell` 的 `.Save()` 直接报 `DirectoryNotFoundException`。
+  造 .lnk 前一律先取真实桌面：`[Environment]::GetFolderPath('Desktop')`。
+- **验证 .lnk 用 `explorer "<路径>.lnk"`**：在 git-bash 里 `cmd //c start "" "x.lnk"` 只会开出一个 cmd 窗口、
+  不执行快捷方式，会误判成「快捷方式没生效」。
 - **git-bash 里 `taskkill //F` 会被 MSYS 改参数**（`Invalid argument/option - '//F'`）→
   统一用 `powershell -NoProfile -Command "Stop-Process -Id <pid> -Force"`。
 - **`wmic process get ...` 在新版 Win11 可能已被移除/无输出**，别据此判断「查不到进程」→ 换 `Get-Process`。
