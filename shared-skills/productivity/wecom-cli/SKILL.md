@@ -54,12 +54,17 @@ npm install @wecom/cli
 
 ## 能力与限制（实测）
 
-✅ 能用：
-- `todo list`（待办；0 条也正常）
+✅ 能用（授权后默认就通）：
+- `todo list`（只返回「机器人为创建人、对话人为参与人」的待办 → 没人给机器人派过活就是 0 条，正常）
 - `calendar schedules list --begin-time "..." --end-time "..."`（日程）
 - `message aibot send`（**已验证 success:true**，机器人身份发）
-- `message aibot sessions list`（机器人最近会话，最多 20）
-- 其余域（doc / sheet / smartsheet / smartpage / meeting / mail / disk / media / slide）同一套授权 → 先 `wecom-cli <域> --schema` 看方法再调
+- `message aibot sessions list`（机器人最近会话，最多 20；发消息不产生会话条目，仍可能是 0）
+
+⚠️ 其余域要**逐项授权**（实测 851008，和 850002 同一类）：
+- `doc search` / `meeting list` / `mail search` / `disk files list` → `errcode 851008 partial no authorization`（「当前机器人未被授权「搜索与获取文档内容」能力」等）
+- 要凡哥本人去 **企业微信 → 工作台 → 智能机器人 → 谢泽凡的机器人 → 授权**，把 通讯录、文档、会议、邮件、微盘 都勾上（help_message 的授权链接按类分 type：1 文档 / 3 会议 / 4 通讯录 / 7 邮件 / 8 微盘）
+- 授权完照这串重测：`doc search --keywords 周报`、`meeting list --begin-time ... --end-time ...`、`mail search --limit 5`、`disk files list`；通一个是一个
+- `wecom-cli <域> --schema` 是本地 schema，不用权限也能看 → 别把「能看到菜单」当「能用」，要真跑一条才算
 
 ❌ 被企业微信限制（不是没设置，别来回折腾）：
 - `chat groups list` / `chat messages list` / `message send` → `errcode 853006 this tool is not available for your corporation`

@@ -91,4 +91,11 @@ schtasks /Create /TN "Hermes_提醒_<主题>" /TR "wscript.exe \"D:\Hermes\scrip
 
 8. **⚠️ 别假设"反正有定时任务兜底" —— 动手前先 `cronjob(action='list')` 回读**
    实测：记忆和 SOUL 里都写着「17:50 自动提交记忆」，实际 `D:\Hermes\cron\jobs.json` 里是 `jobs: []`（0 条），那个任务早已不存在——按文档假设它在跑，收工归档就整个漏掉，而且**不会有任何报错**。
-   对策：① 任何要"靠某个既有任务兜底"的动作（收工归档、每日提醒、日报拉取）动手前先 `cronjob(action='list')`，看 id 在不在、`last_run_at` 对不对得上 ② 不在了就当场二选一并告诉他：重建（建完回读 `next_run_at`）或改成手动跑一遍 ③ **文档、记忆、总控台里的任务号只是线索，不是事实**。
+   对策：① 任何要"靠某个既有任务兜底"的动作（收工归档、每日提醒、日报拉取）动手前先 `cronjob(action='list')`，看 id 在不在、`last_run_at` 对不对得上 ② 不在了就当场二选一并告诉他：重建（建完回读 `next_run_at`）或改成手动跑一遍 ③ **文档、记忆、总控台里的任务号只是线索，不是事实**
+
+9. **⚠️ no_agent 脚本里用 `shell=True` 拉长跑子进程 → cron 报「Script timed out after 3600s」，可脚本自己 0.1 秒就返回了**
+   现象：看门狗手动跑快得看不见，cron 却挂满 3600 秒报超时，`cron/output/<id>/` 里写 `Script timed out after 3600s`。
+   根因：`subprocess.Popen('cd /d … && python x.py >> log 2>&1', shell=True)` 中间多一层 cmd.exe，cmd.exe 要等 python 退出；cron 等的是脚本 stdout 关闭 → 子进程活多久就等多久。
+   对策：① 不经 shell，列表参数 + `cwd=` + 自己接句柄（`stdout=open(log,'a')`、`stderr=subprocess.STDOUT`、`close_fds=True`）+ `creationflags=CREATE_NO_WINDOW|CREATE_NEW_PROCESS_GROUP` ② env 里剔掉 `PYTHONPATH`/`PYTHONHOME`（Hermes 的环境变量会一路传下去盖掉子进程自己的库，症状是子进程报 ImportError 找不到自己的包）③ 验证：手动跑一次，**秒回**才算对（还挂着说明有人在等它）。完整代码见 comfyui-env-ops 技能里的 07-守护脚本重复拉起踩坑.md
+
+10. **cron 报失败先去看 `cron/output/<job_id>/` 那一份（里有真报错/超时原文）和 `jobs.json` 的 `last_error`，别只看投递到聊天里的那句提示**——提示语只有一句「script failed」，是脚本崩了还是超时、崩在哪一行，只有那份文件有。。

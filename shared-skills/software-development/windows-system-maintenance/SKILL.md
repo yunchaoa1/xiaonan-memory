@@ -537,6 +537,7 @@ python "<技能目录>/scripts/manage_startup.py" on "<显示名>" "D:\Program F
 - **目录名不能当内容判断依据，必须先下钻一层**。实测：全盘最大的一块 231.85 GB 在一个叫 `D:\Prompt` 的目录里，名字看着像提示词库，实际是 `Prompt\models\` 下的六个本地大模型权重。凡哥问「还剩这么多都是什么」时，**顶层目录名只能当线索不能当结论**，每个大目录都要 `os.scandir` 看一层子目录才报。
 - **`winget` 在 bash/powershell 都找不到** → 是 PATH 没登记，走 WindowsApps 别名全路径，不是没装
 - **MSYS 路径不转译**：`mklink` 是 cmd 内建 → `cmd //c mklink /J "C:\..." "D:\..."`，路径用 `C:\` 原生写法
+- **给 Windows 原生 exe 传路径也写 `D:/...`，别写 `/d/...`**：git-bash 风格路径会被它当成 `D:\d\Hermes\...`（实测 cli-anything-mermaid 的 `-o /d/Hermes/...` 建出了 `D:\d\` 垃圾目录）→ 一律 `D:/Hermes/...`；真出了 `D:\d` 就 `rm -rf` 掉
 - **C 盘剩余空间要自己算**：`C: free 33.7GB / total 298.7GB` 这种行是 bash 认不出的，用 PowerShell 取
 - **桌面不一定在 C:\Users\x\Desktop**：本机桌面是 `D:\admin桌面`，必须用
   `[Environment]::GetFolderPath('Desktop')` 取真实路径，不能拼路径猜

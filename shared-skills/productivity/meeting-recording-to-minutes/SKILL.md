@@ -154,6 +154,19 @@ ffmpeg -y -v error -i "D:/Hermes/attachments/会议.m4a" -ss 0 -t 110 \
   -ac 1 -ar 16000 -acodec pcm_s16le "D:/Hermes/cache/asr_part001.wav"
 ```
 
+### ③c 短语音：微信语音条 `.silk`（实测 12 秒语音 8 秒转完）
+
+微信语音条自动转文失败时，落盘的是 SILK v3（`xx.silk`，十几秒才 20 多 KB）。ffmpeg 不认，按四步走：
+
+1. `pip install silk-python`（导入名 `pysilk`；`pilk` 要 MSVC 编译、装不上就换这个，有现成 wheel）
+2. 去掉首字节 `0x02`（头是 `#!SILK_V3`），`pysilk.decode(io.BytesIO(data), out, 24000)` 出 24k 单声道 s16le PCM
+3. `ffmpeg -y -f s16le -ar 24000 -ac 1 -i x.pcm x.wav`
+4. faster-whisper large-v3：`device=cuda` / `compute_type=float16` / `language=zh` / `vad_filter=True` / `beam_size=5`
+
+现成脚本：`scripts/asr_silk_voice.py <silk路径>`。术语表里必放**待办 / 待做 / 待设计**（实测被听成「代办 / 代设计」）。
+
+**转出来怎么办**：原话**原样复述给凡哥**，再下结论；他口语里的省略（「天使什么什么云」）**照抄不补全**——补完成他的话就不对了。「增加工作待办：X」= 直接进 `集团/凡哥例行与待办.json`（见 working-with-fange §改账铁律）。
+
 ### ④ 边跑边读（不要等它跑完才开始干活）
 
 - `video_to_text.py` **边转边写**：每 10 段 flush 到 `.txt`、每 50 段打印 `… N 段 · X/74 分钟`。⚠️ 2026-11-30 之前它的写法是 `for s in [first] + list(it)` —— **先把整个生成器收成 list 再逐段写盘**，后果是**全程 txt 0 字节、一条进度都不打**，只能干等（当天就是这么跟凡哥解释“看不到进度”的）；已改成 `itertools.chain([first], it)`。
@@ -238,6 +251,7 @@ python D:\Hermes\scripts\md2docx_meeting.py     # 见 scripts/md2docx_meeting.py
 
 ## 支撑文件
 
+- `scripts/asr_silk_voice.py` — 微信语音条 `.silk` → 文字（pysilk 解码 + ffmpeg + large-v3；见 §③c）
 - `scripts/transcribe_meeting.py` — 转写主脚本（顶部改文件名/AUDIO 路径即复用；含术语表 `initial_prompt`、逐段 flush、进度打印）
 - `scripts/md2docx_meeting.py` — 纪要 Markdown → Word（标题/表格/加粗/引用；微软雅黑，表格套内置样式）
   - ✅ **2026-10-19 起支持命令行传参**：`python md2docx_meeting.py "D:/…/纪要.md" "D:/…/纪要.docx"`（不传才用顶部默认路径）。**别再复制多份脚本、也别再改顶部路径**；生成后照旧自检 `**`／反引号残留（本次 622 段稿 → docx 41K / 52 段 / 3 表 / 残留 0）。
